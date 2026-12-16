@@ -57,6 +57,7 @@ $stmt->bindValue(6, $UID, PDO::PARAM_INT);
 $stmt->execute();
 $stmt->closeCursor();
 
-set_flash('Transaksi berhasil ditambahkan.');
+// Cap "Tercatat" di Beranda: ulang isi kuitansi singkat sebagai konfirmasi
+set_flash($keterangan . ', ' . rupiah($jumlah) . ', ' . lcfirst(label_hari($tanggal)) . '.', 'tercatat');
 header('Location: index.php');
 exit;

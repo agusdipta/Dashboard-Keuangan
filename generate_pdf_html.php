@@ -16,7 +16,7 @@ if ($tanggal_mulai > $tanggal_akhir) {
 }
 
 $nama_user  = $USER['nama_lengkap'];
-$saldo_awal = saldo_awal_user($koneksi, $UID);
+$saldo_awal = saldo_sebelum($koneksi, $UID, $tanggal_mulai); // saldo awal + transaksi sebelum periode
 
 /* ---- Ambil transaksi kronologis (untuk saldo berjalan) ---- */
 $stmt = $koneksi->prepare(

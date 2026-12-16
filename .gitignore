@@ -6,3 +6,4 @@ vendor/
 build/
 writable/
 .DS_Store
+.impeccable/hook.cache.json

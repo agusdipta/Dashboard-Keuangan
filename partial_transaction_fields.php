@@ -18,8 +18,9 @@
         <label for="<?= $transaction_prefix ?>jumlah">Jumlah</label>
         <div class="transaction-amount-input">
             <span aria-hidden="true">Rp</span>
-            <input type="text" inputmode="numeric" id="<?= $transaction_prefix ?>jumlah" name="jumlah" class="form-control js-rupiah" placeholder="0" aria-label="Jumlah dalam rupiah" autocomplete="off" required>
+            <input type="text" inputmode="numeric" id="<?= $transaction_prefix ?>jumlah" name="jumlah" class="form-control js-rupiah" placeholder="0" aria-label="Jumlah dalam rupiah" aria-describedby="<?= $transaction_prefix ?>terbilang" autocomplete="off" required>
         </div>
+        <p class="terbilang"><span class="terbilang-label">Terbilang</span><span class="terbilang-teks" id="<?= $transaction_prefix ?>terbilang" data-terbilang-for="<?= $transaction_prefix ?>jumlah"></span></p>
     </div>
     <div class="form-group">
         <label for="<?= $transaction_prefix ?>keterangan">Keterangan</label>
@@ -42,13 +43,13 @@
             <span class="chip-empty" data-kategori-empty hidden>Belum ada kategori untuk jenis ini. Atur di Pengaturan.</span>
         </div>
     </div>
-    <div class="form-group">
-        <label for="<?= $transaction_prefix ?>tanggal">Tanggal</label>
-        <div class="chip-group chip-group-date" data-tanggal-chips hidden>
-            <button type="button" class="chip" data-value="<?= date('Y-m-d') ?>" aria-pressed="false">Hari ini</button>
-            <button type="button" class="chip" data-value="<?= date('Y-m-d', strtotime('-1 day')) ?>" aria-pressed="false">Kemarin</button>
-        </div>
-        <input type="date" id="<?= $transaction_prefix ?>tanggal" name="tanggal" class="form-control" value="<?= date('Y-m-d') ?>" required>
+    <?php /* Tanggal sebaris dengan Simpan: input date asli dilapis tombol "Hari ini" setelah JS aktif. */ ?>
+    <div class="simpan-row">
+        <label class="tgl-pilih" for="<?= $transaction_prefix ?>tanggal">
+            <span class="tgl-pilih-label">Tanggal</span>
+            <span class="tgl-pilih-teks" data-tanggal-teks hidden><i class="fas fa-calendar-day" aria-hidden="true"></i> <span>Hari ini</span></span>
+            <input type="date" id="<?= $transaction_prefix ?>tanggal" name="tanggal" class="form-control" value="<?= date('Y-m-d') ?>" required>
+        </label>
+        <button type="submit" class="btn transaction-save">Simpan</button>
     </div>
-    <button type="submit" class="btn btn-primary btn-block transaction-save">Simpan Transaksi</button>
 </fieldset>
