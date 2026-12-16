@@ -173,20 +173,20 @@ $jml_pending = count(array_filter($daftar_user, fn($u) => $u['status'] === 'pend
     <div class="app-container">
         <nav class="sidebar">
             <div class="sidebar-header">
-                <h3><i class="fas fa-wallet"></i> FinTrack</h3>
+                <h3><i class="fas fa-wallet"></i> <span>FinTrack</span></h3>
             </div>
             <ul class="sidebar-menu">
-                <li><a href="index.php"><i class="fas fa-home"></i> Dashboard</a></li>
-                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> Transaksi</a></li>
-                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> Laporan</a></li>
-                <li class="active"><a href="pengaturan.php"><i class="fas fa-cog"></i> Pengaturan</a></li>
+                <li><a href="index.php"><i class="fas fa-home"></i> <span>Beranda</span></a></li>
+                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> <span>Transaksi</span></a></li>
+                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> <span>Laporan</span></a></li>
+                <li class="active"><a href="pengaturan.php"><i class="fas fa-cog"></i> <span>Pengaturan</span></a></li>
             </ul>
         </nav>
 
         <main class="content">
             <header class="content-header">
                 <?= topbar_user($USER) ?>
-                <h1><i class="fas fa-cog"></i> Pengaturan</h1>
+                <h1>Pengaturan</h1>
             </header>
 
             <?= $pesan ?>
@@ -394,15 +394,15 @@ $jml_pending = count(array_filter($daftar_user, fn($u) => $u['status'] === 'pend
                             <p class="form-text mb-3">Bisa juga diganti cepat lewat tombol <i class="fas fa-moon"></i> di pojok kanan atas.</p>
                             <div class="d-flex gap-3 flex-wrap">
                                 <div class="theme-option" data-theme="light">
-                                    <div class="theme-preview" style="background: linear-gradient(to bottom, #ffffff, #eef1f8); border: 1px solid #e6e9f2;"></div>
+                                    <div class="theme-preview" style="background: linear-gradient(90deg, #14525c 0 28%, #f3f6f4 28%); border: 1px solid #9ec1c3;"></div>
                                     <span>Terang</span>
                                 </div>
                                 <div class="theme-option" data-theme="dark">
-                                    <div class="theme-preview" style="background: linear-gradient(to bottom, #1e2432, #0f1420);"></div>
+                                    <div class="theme-preview" style="background: linear-gradient(90deg, #0f3d44 0 28%, #0e1a1c 28%); border: 1px solid #3a5d61;"></div>
                                     <span>Gelap</span>
                                 </div>
                                 <div class="theme-option" data-theme="system">
-                                    <div class="theme-preview" style="background: linear-gradient(120deg, #ffffff 50%, #0f1420 50%);"></div>
+                                    <div class="theme-preview" style="background: linear-gradient(120deg, #f3f6f4 50%, #0e1a1c 50%); border: 1px solid #9ec1c3;"></div>
                                     <span>Ikuti Sistem</span>
                                 </div>
                             </div>

@@ -1,0 +1,63 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+- The owner (first account, admin) and their family or partner, each with their own account. Later accounts need admin approval before they can sign in.
+- Used mostly on a phone. Desktop is secondary.
+
+## Product Purpose
+
+FinTrack is a personal money log for each member of a household: record daily income (pemasukan) and expenses (pengeluaran), see the current balance and how much of this month's income is already spent, review spending by category, and print or save a period report as PDF.
+
+Success: recording a transaction right after paying takes seconds, and the month's money is readable at a glance.
+
+## Positioning
+
+A receipt photo becomes a saved entry without leaving the phone: OCR (Tesseract.js, Indonesian + English) runs on the device, reads the total, and pre-fills the form. The photo is never uploaded. One app serves the whole family while each person's data stays separate.
+
+## Operating Context
+
+- The main moment is right after spending, at or just outside the shop, receipt in hand: open the app, scan the receipt or type the amount, save.
+- Secondary moments: checking the balance and what is left this month; reviewing categories and reports at the end of a month.
+- Indonesian UI, informal "kamu" voice. Time zone Asia/Makassar (WITA). Rupiah with dot thousand separators (Rp 248.325).
+- Monthly rhythm: the dashboard compares this month with last month; reports cover any date range.
+- Light, dark, or system theme, stored per device.
+
+## Capabilities and Constraints
+
+- Auth: sign in, create account, "Ingat saya" (about 30 days), lock for 15 minutes after 5 wrong passwords, show/hide password, strength hint on sign-up.
+- Multi-user: the first account becomes an active admin; later accounts wait for approval. Admin panel "Kelola User" (approve, deactivate, reactivate).
+- Dashboard (Beranda): balance (saldo awal + all income − all expenses up to today, so last month's remainder carries over), income and expenses this month, trend versus last month, an inline "Catat cepat" card (opens as the manual form, "Scan struk" switches to photo), "Catatan bulan ini" notes (largest category, share of income used and days left, uncategorised count or daily average), the six latest transactions grouped by day, links to Laporan and "Ekspor PDF bulan ini". After saving, a "Tercatat" stamp repeats the entry.
+- Transaksi: period filter with quick chips (Bulan Ini, Bulan Lalu, 3 Bulan, Tahun Ini), period totals, multi-select delete, rows grouped by day (each row opens the edit page), 25 per page.
+- Add / edit transaction: type (Pengeluaran / Pemasukan), amount with live thousand separators and a terbilang readout (the amount in words), description (keterangan), date, optional category filtered by type. On Beranda the form is the inline Catat cepat card on both phone and desktop; from any page the ➕ in the phone's bottom tab bar opens it as a bottom sheet (starting at the photo step).
+- Scan struk: new photo, gallery image, or manual input. JPG/PNG/WebP up to 10 MB. Up to four OCR passes, two-minute limit. Uncertain results are labelled "Saran total" and alternatives are offered. Nothing is saved until "Simpan" is pressed. OCR engine and language data load from a CDN.
+- Laporan: period filter; summary (Saldo Awal = balance at the start of the period, Pemasukan, Pengeluaran, Arus Kas Bersih, Saldo Akhir); Saldo Akhir in a boxed Rp field with terbilang; income vs expense bars; expenses per category as a ranked list with amount, bar, and percent.
+- PDF export through the browser's print dialog: landscape or portrait, full or summary, optional signature block; includes a running-balance column.
+- Pengaturan: opening balance, categories (name, type, Font Awesome icon, colour chosen by the user), theme, database backup (admin), user management (admin).
+- Bottom tab bar on screens up to 768px: Beranda · Transaksi · ➕ · Laporan · Atur.
+- Stack is fixed by the codebase: PHP 8.2+ without a framework or build step, Bootstrap 5.3, Font Awesome 6.4 and Chart.js from CDNs, PostgreSQL (Neon), deployed on Vercel.
+- Category icons and colours are user data and must be shown faithfully.
+
+## Brand Commitments
+
+- Name: FinTrack. No logo asset beyond the Font Awesome wallet glyph.
+- Indonesian copy in an informal, friendly "kamu" voice ("Halo, Agus", "Saldo kamu").
+
+## Evidence on Hand
+
+- Real transactions live only in the production database. Mockups and previews must use synthetic data, labelled as such.
+- No testimonials, user counts, or marketing claims exist; do not invent them.
+
+## Product Principles
+
+1. Recording comes first. Capturing a transaction from the phone in a few seconds outranks every other screen.
+2. The number is the interface. Balances and amounts are readable at a glance, formatted the Indonesian way.
+3. A household's own book, not an institution. It should feel personal and warm, never like a bank or an office dashboard.
+4. Private by default. Receipts are read on the device, and each family member's money stays their own.
+5. Honest numbers. Guesses are labelled, and nothing is saved until the person confirms it.

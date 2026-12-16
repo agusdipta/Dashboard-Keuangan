@@ -114,7 +114,7 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Edit Transaksi</title>
+    <title>Ubah transaksi — FinTrack</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="styles.css?v=<?= filemtime(__DIR__ . '/styles.css') ?>">
@@ -124,20 +124,20 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
     <div class="app-container">
         <nav class="sidebar">
             <div class="sidebar-header">
-                <h3><i class="fas fa-wallet"></i> FinTrack</h3>
+                <h3><i class="fas fa-wallet"></i> <span>FinTrack</span></h3>
             </div>
             <ul class="sidebar-menu">
-                <li><a href="index.php"><i class="fas fa-home"></i> Dashboard</a></li>
-                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> Transaksi</a></li>
-                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> Laporan</a></li>
-                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> Pengaturan</a></li>
+                <li><a href="index.php"><i class="fas fa-home"></i> <span>Beranda</span></a></li>
+                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> <span>Transaksi</span></a></li>
+                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> <span>Laporan</span></a></li>
+                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> <span>Pengaturan</span></a></li>
             </ul>
         </nav>
 
         <main class="content">
             <header class="content-header">
                 <?= topbar_user($USER) ?>
-                <h1><i class="fas fa-pen"></i> Edit Transaksi</h1>
+                <h1>Ubah transaksi</h1>
             </header>
 
             <?php if ($errors): ?>
@@ -146,10 +146,7 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
                 </div>
             <?php endif; ?>
 
-            <div class="card" style="max-width: 640px;">
-                <div class="card-header">
-                    <h2>Ubah Data Transaksi</h2>
-                </div>
+            <div class="card edit-card">
                 <div class="card-body">
                     <form action="edit.php" method="post" class="transaction-form">
                         <?= csrf_field() ?>
@@ -157,30 +154,29 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
                         <input type="hidden" name="kembali" value="<?= e($kembali) ?>">
 
                         <div class="form-group">
-                            <label for="tanggal"><i class="fas fa-calendar"></i> Tanggal</label>
-                            <input type="date" id="tanggal" name="tanggal" class="form-control"
-                                   value="<?= e($data['tanggal']) ?>" required>
+                            <label for="jumlah">Jumlah</label>
+                            <div class="rp-box">
+                                <span aria-hidden="true">Rp</span>
+                                <input type="text" inputmode="numeric" id="jumlah" name="jumlah" class="js-rupiah"
+                                       value="<?= (int) $data['jumlah'] ?>" aria-describedby="terbilang" autocomplete="off" required>
+                            </div>
+                            <p class="terbilang"><span class="terbilang-label">Terbilang</span><span class="terbilang-teks" id="terbilang" data-terbilang-for="jumlah"></span></p>
                         </div>
                         <div class="form-group">
-                            <label for="keterangan"><i class="fas fa-file-alt"></i> Keterangan</label>
+                            <label for="tipe">Jenis transaksi</label>
+                            <select id="tipe" name="tipe" class="form-select" required>
+                                <option value="pengeluaran" <?= $data['tipe'] === 'pengeluaran' ? 'selected' : '' ?>>Pengeluaran</option>
+                                <option value="pemasukan" <?= $data['tipe'] === 'pemasukan' ? 'selected' : '' ?>>Pemasukan</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="keterangan">Keterangan</label>
                             <input type="text" id="keterangan" name="keterangan" class="form-control"
                                    value="<?= e($data['keterangan']) ?>" required>
                         </div>
                         <div class="form-group">
-                            <label for="jumlah"><i class="fas fa-money-bill"></i> Jumlah (Rp)</label>
-                            <input type="text" inputmode="numeric" id="jumlah" name="jumlah" class="form-control js-rupiah"
-                                   value="<?= (int) $data['jumlah'] ?>" autocomplete="off" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="tipe"><i class="fas fa-exchange-alt"></i> Tipe Transaksi</label>
-                            <select id="tipe" name="tipe" class="form-control" required>
-                                <option value="pemasukan" <?= $data['tipe'] === 'pemasukan' ? 'selected' : '' ?>>Pemasukan</option>
-                                <option value="pengeluaran" <?= $data['tipe'] === 'pengeluaran' ? 'selected' : '' ?>>Pengeluaran</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="kategori_id"><i class="fas fa-tags"></i> Kategori</label>
-                            <select id="kategori_id" name="kategori_id" class="form-control">
+                            <label for="kategori_id">Kategori</label>
+                            <select id="kategori_id" name="kategori_id" class="form-select">
                                 <option value="">— Tanpa kategori —</option>
                                 <?php foreach ($daftar_kategori as $k): ?>
                                     <option value="<?= (int) $k['id'] ?>" data-tipe="<?= e($k['tipe']) ?>"
@@ -190,11 +186,14 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                        <div class="form-group">
+                            <label for="tanggal">Tanggal</label>
+                            <input type="date" id="tanggal" name="tanggal" class="form-control"
+                                   value="<?= e($data['tanggal']) ?>" required>
+                        </div>
 
-                        <div class="btn-block">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-save"></i> Simpan Perubahan
-                            </button>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-simpan">Simpan perubahan</button>
                             <a href="<?= e($kembali) ?>" class="btn btn-outline-secondary">Batal</a>
                         </div>
                     </form>

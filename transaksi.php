@@ -84,7 +84,7 @@ $preset = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Daftar Transaksi</title>
+    <title>Transaksi — FinTrack</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="styles.css?v=<?= filemtime(__DIR__ . '/styles.css') ?>">
@@ -94,20 +94,20 @@ $preset = [
     <div class="app-container">
         <nav class="sidebar">
             <div class="sidebar-header">
-                <h3><i class="fas fa-wallet"></i> FinTrack</h3>
+                <h3><i class="fas fa-wallet"></i> <span>FinTrack</span></h3>
             </div>
             <ul class="sidebar-menu">
-                <li><a href="index.php"><i class="fas fa-home"></i> Dashboard</a></li>
-                <li class="active"><a href="transaksi.php"><i class="fas fa-receipt"></i> Transaksi</a></li>
-                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> Laporan</a></li>
-                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> Pengaturan</a></li>
+                <li><a href="index.php"><i class="fas fa-home"></i> <span>Beranda</span></a></li>
+                <li class="active"><a href="transaksi.php"><i class="fas fa-receipt"></i> <span>Transaksi</span></a></li>
+                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> <span>Laporan</span></a></li>
+                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> <span>Pengaturan</span></a></li>
             </ul>
         </nav>
 
         <main class="content">
             <header class="content-header">
                 <?= topbar_user($USER) ?>
-                <h1><i class="fas fa-receipt"></i> Daftar Transaksi</h1>
+                <h1>Transaksi</h1>
             </header>
 
             <?php if ($flash): ?>
@@ -117,67 +117,64 @@ $preset = [
                 </div>
             <?php endif; ?>
 
-            <div class="card mb-4">
-                <div class="card-header">
-                    <h2>Filter Periode</h2>
-                </div>
+            <div class="card">
                 <div class="card-body">
-                    <form action="transaksi.php" method="get" class="row g-3">
-                        <div class="col-md-4">
+                    <div class="chip-row">
+                        <?php foreach ($preset as $label => [$a, $b]):
+                            $aktif = ($a === $tanggal_mulai && $b === $tanggal_akhir);
+                        ?>
+                            <a class="chip-filter<?= $aktif ? ' aktif' : '' ?>" href="<?= e("transaksi.php?tanggal_mulai=$a&tanggal_akhir=$b") ?>"<?= $aktif ? ' aria-current="true"' : '' ?>><?= $label ?></a>
+                        <?php endforeach; ?>
+                    </div>
+                    <form action="transaksi.php" method="get" class="filter-form">
+                        <div class="form-group">
                             <label class="form-label" for="tm">Dari tanggal</label>
                             <input type="date" class="form-control" id="tm" name="tanggal_mulai" value="<?= e($tanggal_mulai) ?>">
                         </div>
-                        <div class="col-md-4">
+                        <div class="form-group">
                             <label class="form-label" for="ta">Sampai tanggal</label>
                             <input type="date" class="form-control" id="ta" name="tanggal_akhir" value="<?= e($tanggal_akhir) ?>">
                         </div>
-                        <div class="col-md-4 d-flex align-items-end gap-2 flex-wrap">
-                            <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Terapkan</button>
-                            <button type="button" id="exportPDF" class="btn btn-success"><i class="fas fa-file-pdf"></i> Ekspor PDF</button>
-                        </div>
-                        <div class="col-12 chip-row">
-                            <?php foreach ($preset as $label => [$a, $b]):
-                                $aktif = ($a === $tanggal_mulai && $b === $tanggal_akhir);
-                            ?>
-                                <a class="chip-filter<?= $aktif ? ' aktif' : '' ?>" href="<?= e("transaksi.php?tanggal_mulai=$a&tanggal_akhir=$b") ?>"><?= $label ?></a>
-                            <?php endforeach; ?>
+                        <div class="filter-actions">
+                            <button type="submit" class="btn btn-primary">Terapkan</button>
+                            <button type="button" id="exportPDF" class="btn btn-outline-primary"><i class="fas fa-file-pdf" aria-hidden="true"></i> Ekspor PDF</button>
                         </div>
                     </form>
                 </div>
             </div>
 
-            <div class="card mb-4">
+            <section class="card" aria-labelledby="txJudul">
                 <div class="card-header">
-                    <h2>Transaksi</h2>
+                    <h2 id="txJudul">Transaksi</h2>
                     <span class="card-sub">
                         <?= $total ? 'Menampilkan ' . $dari . '–' . $sampai . ' dari ' . $total : 'Tidak ada transaksi' ?>
                     </span>
                 </div>
                 <div class="card-body">
-                    <div class="tx-ringkas">
-                        <span><i class="fas fa-arrow-down income-text"></i> Pemasukan <b class="income-text">Rp <?= number_format($agg['masuk'], 0, ',', '.') ?></b></span>
-                        <span><i class="fas fa-arrow-up expense-text"></i> Pengeluaran <b class="expense-text">Rp <?= number_format($agg['keluar'], 0, ',', '.') ?></b></span>
-                    </div>
+                    <p class="tx-ringkas">
+                        <span>Pemasukan <b class="income-text"><?= rupiah((float) $agg['masuk']) ?></b></span>
+                        <span>Pengeluaran <b><?= rupiah((float) $agg['keluar']) ?></b></span>
+                    </p>
 
-                    <?php render_tabel_transaksi($rows, 'transaksi.php', true); ?>
+                    <?php render_daftar_transaksi($rows, 'transaksi.php'); ?>
 
                     <?php if ($total_hal > 1): ?>
-                        <div class="pager">
+                        <nav class="pager" aria-label="Halaman">
                             <?php if ($hal > 1): ?>
-                                <a class="pager-btn" href="<?= url_hal($hal - 1, $tanggal_mulai, $tanggal_akhir) ?>"><i class="fas fa-chevron-left"></i> Sebelumnya</a>
+                                <a class="pager-btn" href="<?= url_hal($hal - 1, $tanggal_mulai, $tanggal_akhir) ?>"><i class="fas fa-chevron-left" aria-hidden="true"></i> Sebelumnya</a>
                             <?php else: ?>
-                                <span class="pager-btn disabled"><i class="fas fa-chevron-left"></i> Sebelumnya</span>
+                                <span class="pager-btn disabled"><i class="fas fa-chevron-left" aria-hidden="true"></i> Sebelumnya</span>
                             <?php endif; ?>
                             <span class="pager-info">Halaman <?= $hal ?> / <?= $total_hal ?></span>
                             <?php if ($hal < $total_hal): ?>
-                                <a class="pager-btn" href="<?= url_hal($hal + 1, $tanggal_mulai, $tanggal_akhir) ?>">Berikutnya <i class="fas fa-chevron-right"></i></a>
+                                <a class="pager-btn" href="<?= url_hal($hal + 1, $tanggal_mulai, $tanggal_akhir) ?>">Berikutnya <i class="fas fa-chevron-right" aria-hidden="true"></i></a>
                             <?php else: ?>
-                                <span class="pager-btn disabled">Berikutnya <i class="fas fa-chevron-right"></i></span>
+                                <span class="pager-btn disabled">Berikutnya <i class="fas fa-chevron-right" aria-hidden="true"></i></span>
                             <?php endif; ?>
-                        </div>
+                        </nav>
                     <?php endif; ?>
                 </div>
-            </div>
+            </section>
         </main>
     </div>
 

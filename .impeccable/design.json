@@ -1,0 +1,715 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T02:11:22+00:00",
+  "title": "Design System: FinTrack",
+  "extensions": {
+    "colorMeta": {
+      "tinta-teal": {
+        "role": "primary",
+        "displayName": "Tinta Teal",
+        "canonical": "#14525c",
+        "oklch": "oklch(40.5% 0.062 211)",
+        "tonalRamp": [
+          "#00101a",
+          "#002e37",
+          "#0e4e58",
+          "#36707a",
+          "#5a949e",
+          "#7fb9c4",
+          "#9ed9e5",
+          "#befbff"
+        ]
+      },
+      "tinta-teal-deep": {
+        "role": "primary",
+        "displayName": "Deep Tinta",
+        "canonical": "#0c3940",
+        "oklch": "oklch(31.8% 0.048 210)",
+        "tonalRamp": [
+          "#001016",
+          "#002d33",
+          "#224c53",
+          "#446e75",
+          "#679299",
+          "#8bb7bf",
+          "#aad7df",
+          "#caf8ff"
+        ]
+      },
+      "teal-wash": {
+        "role": "primary",
+        "displayName": "Teal Wash",
+        "canonical": "#e3eeef",
+        "oklch": "oklch(94.1% 0.012 203)",
+        "tonalRamp": [
+          "#060d0d",
+          "#202829",
+          "#3e4748",
+          "#5f6869",
+          "#818b8c",
+          "#a6b0b1",
+          "#c5d0d1",
+          "#e6f1f2"
+        ]
+      },
+      "on-shell-muted": {
+        "role": "primary",
+        "displayName": "Shell Mist",
+        "canonical": "#bfdadc",
+        "oklch": "oklch(86.9% 0.029 202)",
+        "tonalRamp": [
+          "#000f10",
+          "#142b2c",
+          "#324a4c",
+          "#536b6d",
+          "#758f91",
+          "#9ab4b6",
+          "#b9d4d6",
+          "#d9f5f7"
+        ]
+      },
+      "shell-line": {
+        "role": "primary",
+        "displayName": "Shell Rule",
+        "canonical": "#5e8f95",
+        "oklch": "oklch(61.7% 0.053 206)",
+        "tonalRamp": [
+          "#001016",
+          "#002d33",
+          "#1b4d53",
+          "#3f6f75",
+          "#629399",
+          "#86b8be",
+          "#a5d8df",
+          "#c5faff"
+        ]
+      },
+      "meterai": {
+        "role": "secondary",
+        "displayName": "Meterai Magenta",
+        "canonical": "#b4245a",
+        "oklch": "oklch(51.3% 0.182 4)",
+        "tonalRamp": [
+          "#2b0006",
+          "#61001b",
+          "#890039",
+          "#b32359",
+          "#dd4e7c",
+          "#ff75a0",
+          "#ff96bf",
+          "#ffcce5"
+        ]
+      },
+      "meterai-deep": {
+        "role": "secondary",
+        "displayName": "Deep Meterai",
+        "canonical": "#951a49",
+        "oklch": "oklch(44.5% 0.160 4)",
+        "tonalRamp": [
+          "#2b0006",
+          "#5b001d",
+          "#83003b",
+          "#ab325b",
+          "#d5587d",
+          "#ff7ea2",
+          "#ff9ec1",
+          "#ffcce5"
+        ]
+      },
+      "income-green": {
+        "role": "tertiary",
+        "displayName": "Income Green",
+        "canonical": "#1e7a4c",
+        "oklch": "oklch(51.5% 0.112 156)",
+        "tonalRamp": [
+          "#001600",
+          "#00350b",
+          "#00562a",
+          "#1c794b",
+          "#479d6d",
+          "#6ec391",
+          "#8ee4b0",
+          "#afffd0"
+        ]
+      },
+      "danger-red": {
+        "role": "tertiary",
+        "displayName": "Danger Red",
+        "canonical": "#b3261e",
+        "oklch": "oklch(50.1% 0.178 29)",
+        "tonalRamp": [
+          "#2d0000",
+          "#630000",
+          "#8c0000",
+          "#b62921",
+          "#e05446",
+          "#ff7b6a",
+          "#ff9b89",
+          "#ffd0c0"
+        ]
+      },
+      "kertas": {
+        "role": "neutral",
+        "displayName": "Kertas",
+        "canonical": "#f3f6f4",
+        "oklch": "oklch(97.0% 0.004 157)",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#252726",
+          "#434644",
+          "#646765",
+          "#878a88",
+          "#acafad",
+          "#cccecd",
+          "#ecefed"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "surface-tint": {
+        "role": "neutral",
+        "displayName": "Tinted Sheet",
+        "canonical": "#eef4f4",
+        "oklch": "oklch(96.3% 0.006 197)",
+        "tonalRamp": [
+          "#080c0c",
+          "#232727",
+          "#414646",
+          "#626767",
+          "#858a8a",
+          "#aaafaf",
+          "#c9cfcf",
+          "#eaf0f0"
+        ]
+      },
+      "garis": {
+        "role": "neutral",
+        "displayName": "Garis",
+        "canonical": "#9ec1c3",
+        "oklch": "oklch(78.6% 0.038 201)",
+        "tonalRamp": [
+          "#000f12",
+          "#0b2c2e",
+          "#2b4b4d",
+          "#4c6d6f",
+          "#6f9092",
+          "#93b6b8",
+          "#b2d6d8",
+          "#d2f7f9"
+        ]
+      },
+      "garis-soft": {
+        "role": "neutral",
+        "displayName": "Garis Soft",
+        "canonical": "#d3e3e3",
+        "oklch": "oklch(90.4% 0.017 197)",
+        "tonalRamp": [
+          "#040d0e",
+          "#1d2929",
+          "#3b4848",
+          "#5b6969",
+          "#7e8d8d",
+          "#a2b1b1",
+          "#c2d1d1",
+          "#e2f2f2"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#151816",
+        "oklch": "oklch(20.5% 0.006 157)",
+        "tonalRamp": [
+          "#090c0a",
+          "#242725",
+          "#424644",
+          "#636765",
+          "#868a88",
+          "#abafac",
+          "#cbcfcc",
+          "#ebf0ed"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#4c5a58",
+        "oklch": "oklch(45.5% 0.018 186)",
+        "tonalRamp": [
+          "#030e0c",
+          "#1d2928",
+          "#3b4846",
+          "#5b6a67",
+          "#7e8d8b",
+          "#a2b2af",
+          "#c2d2cf",
+          "#e2f3f0"
+        ]
+      },
+      "dark-shell": {
+        "role": "dark-mode",
+        "displayName": "Dark Shell",
+        "canonical": "#0f3d44",
+        "oklch": "oklch(33.3% 0.050 210)",
+        "tonalRamp": [
+          "#001016",
+          "#002d34",
+          "#204c53",
+          "#436e76",
+          "#65929a",
+          "#8ab7bf",
+          "#a9d7df",
+          "#c9f8ff"
+        ]
+      },
+      "dark-brand": {
+        "role": "dark-mode",
+        "displayName": "Dark Brand",
+        "canonical": "#7cc3cb",
+        "oklch": "oklch(77.3% 0.072 205)",
+        "tonalRamp": [
+          "#001219",
+          "#002f37",
+          "#005057",
+          "#28727a",
+          "#4f969e",
+          "#75bcc4",
+          "#94dce4",
+          "#b5fdff"
+        ]
+      },
+      "dark-brand-soft": {
+        "role": "dark-mode",
+        "displayName": "Dark Brand Soft",
+        "canonical": "#1c3a3f",
+        "oklch": "oklch(32.7% 0.037 209)",
+        "tonalRamp": [
+          "#000f13",
+          "#0d2b30",
+          "#2d4b50",
+          "#4d6c72",
+          "#709095",
+          "#94b5bb",
+          "#b3d5db",
+          "#d3f6fc"
+        ]
+      },
+      "dark-bg": {
+        "role": "dark-mode",
+        "displayName": "Dark Bg",
+        "canonical": "#0e1a1c",
+        "oklch": "oklch(20.7% 0.017 209)",
+        "tonalRamp": [
+          "#030d0f",
+          "#1c292b",
+          "#3a484a",
+          "#5b696b",
+          "#7e8c8f",
+          "#a2b1b4",
+          "#c1d1d4",
+          "#e2f2f5"
+        ]
+      },
+      "dark-surface": {
+        "role": "dark-mode",
+        "displayName": "Dark Surface",
+        "canonical": "#15262a",
+        "oklch": "oklch(25.6% 0.024 214)",
+        "tonalRamp": [
+          "#010e11",
+          "#182a2e",
+          "#37494d",
+          "#576a6e",
+          "#798d92",
+          "#9eb2b7",
+          "#bdd2d7",
+          "#ddf3f8"
+        ]
+      },
+      "dark-surface-tint": {
+        "role": "dark-mode",
+        "displayName": "Dark Surface Tint",
+        "canonical": "#1b3034",
+        "oklch": "oklch(29.3% 0.028 211)",
+        "tonalRamp": [
+          "#000e12",
+          "#152a2e",
+          "#34494d",
+          "#546b6f",
+          "#768e93",
+          "#9bb3b8",
+          "#bad3d8",
+          "#daf4f9"
+        ]
+      },
+      "dark-garis": {
+        "role": "dark-mode",
+        "displayName": "Dark Garis",
+        "canonical": "#3a5d61",
+        "oklch": "oklch(45.3% 0.041 205)",
+        "tonalRamp": [
+          "#001013",
+          "#072c30",
+          "#294b4f",
+          "#4a6d71",
+          "#6c9195",
+          "#90b6ba",
+          "#b0d6da",
+          "#d0f7fc"
+        ]
+      },
+      "dark-garis-soft": {
+        "role": "dark-mode",
+        "displayName": "Dark Garis Soft",
+        "canonical": "#263e42",
+        "oklch": "oklch(34.6% 0.031 209)",
+        "tonalRamp": [
+          "#000e12",
+          "#132b2e",
+          "#314a4e",
+          "#526b70",
+          "#748f93",
+          "#99b4b8",
+          "#b8d4d8",
+          "#d8f5fa"
+        ]
+      },
+      "dark-ink": {
+        "role": "dark-mode",
+        "displayName": "Dark Ink",
+        "canonical": "#e6eeee",
+        "oklch": "oklch(94.3% 0.009 197)",
+        "tonalRamp": [
+          "#070c0c",
+          "#222828",
+          "#404646",
+          "#616868",
+          "#848b8b",
+          "#a8b0b0",
+          "#c8cfcf",
+          "#e8f0f0"
+        ]
+      },
+      "dark-ink-muted": {
+        "role": "dark-mode",
+        "displayName": "Dark Ink Muted",
+        "canonical": "#9db3b4",
+        "oklch": "oklch(75.0% 0.024 200)",
+        "tonalRamp": [
+          "#000e0f",
+          "#182a2b",
+          "#36494a",
+          "#566b6c",
+          "#798e8f",
+          "#9db3b4",
+          "#bcd3d4",
+          "#ddf4f5"
+        ]
+      },
+      "dark-meterai": {
+        "role": "dark-mode",
+        "displayName": "Dark Meterai",
+        "canonical": "#c2306a",
+        "oklch": "oklch(55.1% 0.186 2)",
+        "tonalRamp": [
+          "#2b0008",
+          "#610020",
+          "#8a003e",
+          "#b41f5e",
+          "#de4c81",
+          "#ff73a5",
+          "#ff94c5",
+          "#ffcce9"
+        ]
+      },
+      "dark-meterai-deep": {
+        "role": "dark-mode",
+        "displayName": "Dark Meterai Deep",
+        "canonical": "#a11f52",
+        "oklch": "oklch(47.3% 0.168 3)",
+        "tonalRamp": [
+          "#2b0006",
+          "#5d001e",
+          "#85003c",
+          "#ae2d5c",
+          "#d7557f",
+          "#ff7ba3",
+          "#ff9bc3",
+          "#ffcce6"
+        ]
+      },
+      "dark-income": {
+        "role": "dark-mode",
+        "displayName": "Dark Income",
+        "canonical": "#4cc38a",
+        "oklch": "oklch(73.5% 0.136 159)",
+        "tonalRamp": [
+          "#001600",
+          "#003708",
+          "#005928",
+          "#007c49",
+          "#1ea16b",
+          "#52c88f",
+          "#75e9ae",
+          "#a4ffd2"
+        ]
+      },
+      "dark-danger": {
+        "role": "dark-mode",
+        "displayName": "Dark Danger",
+        "canonical": "#f07a6e",
+        "oklch": "oklch(71.2% 0.147 27)",
+        "tonalRamp": [
+          "#2d0000",
+          "#5b0000",
+          "#821011",
+          "#aa3b34",
+          "#d36056",
+          "#fd8679",
+          "#ffa698",
+          "#ffcfc2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The balance only; clamp(1.9rem, 8.4vw, 2.4rem) on phone, white on the teal band."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles and the greeting; 1.6rem on phone."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section and card titles; 1.4rem for Catat cepat and the sheet."
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "The figure inside the Rp box."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, rows, inputs; tabular figures throughout."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Teal form labels, sentence case."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Row subtitles, balance split, trend line, muted ink."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "The word Tercatat only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "0 14px 30px -18px rgba(12, 57, 64, 0.45)",
+        "purpose": "Sign-in card on the teal backdrop (dark: 0 16px 32px -16px rgba(0,0,0,0.7))."
+      },
+      {
+        "name": "fab",
+        "value": "0 10px 18px -8px rgba(12, 57, 64, 0.6)",
+        "purpose": "The magenta + button rising out of the tab bar."
+      },
+      {
+        "name": "sheet",
+        "value": "0 -18px 44px -16px rgba(8, 30, 33, 0.45)",
+        "purpose": "Add-transaction bottom sheet over a rgba(8,30,33,0.5) scrim."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px var(--brand-soft)",
+        "purpose": "Text inputs and selects on focus, with a teal border."
+      }
+    ],
+    "motion": [
+      {
+        "name": "hover",
+        "value": "0.15s ease",
+        "purpose": "Background and colour changes on buttons and links."
+      },
+      {
+        "name": "ease-press",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Tercatat stamp press (0.5s, scale 1.6 to 1 with 2px blur) and bottom sheet slide (0.3s)."
+      },
+      {
+        "name": "fade",
+        "value": "0.4s ease",
+        "purpose": "Auto-dismiss of success and info flashes only."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "prefers-reduced-motion removes every transition and animation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "rail",
+        "value": "992px"
+      },
+      {
+        "name": "phone",
+        "value": "768px"
+      },
+      {
+        "name": "narrow",
+        "value": "380px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Simpan Button",
+      "kind": "button",
+      "refersTo": "button-simpan",
+      "description": "The commit action; the only magenta button.",
+      "html": "<button class=\"ds-btn ds-btn-simpan\">Simpan</button>",
+      "css": ":host{--shell:#14525c;--shell-strong:#0c3940;--brand:#14525c;--brand-strong:#0c3940;--brand-soft:#e3eeef;--bg:#f3f6f4;--surface:#fff;--surface-2:#eef4f4;--border:#9ec1c3;--border-soft:#d3e3e3;--text:#151816;--text-muted:#4c5a58;--meterai:#b4245a;--meterai-strong:#951a49;--income:#1e7a4c;--hatch:repeating-linear-gradient(135deg,var(--surface-2) 0 2px,var(--surface) 2px 7px);font-family:Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:1.5px solid;border-radius:4px;font:600 1rem Barlow,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease,color .15s ease} .ds-btn:focus-visible{outline:2.5px solid var(--meterai);outline-offset:2px} .ds-btn-simpan{min-height:52px;font-size:1.1rem;background:var(--meterai);border-color:var(--meterai);color:#fff} .ds-btn-simpan:hover,.ds-btn-simpan:active{background:var(--meterai-strong);border-color:var(--meterai-strong)}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Teal-filled action for non-commit primaries (Terapkan, Masuk).",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Terapkan</button>",
+      "css": ":host{--shell:#14525c;--shell-strong:#0c3940;--brand:#14525c;--brand-strong:#0c3940;--brand-soft:#e3eeef;--bg:#f3f6f4;--surface:#fff;--surface-2:#eef4f4;--border:#9ec1c3;--border-soft:#d3e3e3;--text:#151816;--text-muted:#4c5a58;--meterai:#b4245a;--meterai-strong:#951a49;--income:#1e7a4c;--hatch:repeating-linear-gradient(135deg,var(--surface-2) 0 2px,var(--surface) 2px 7px);font-family:Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:1.5px solid;border-radius:4px;font:600 1rem Barlow,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease,color .15s ease} .ds-btn:focus-visible{outline:2.5px solid var(--meterai);outline-offset:2px} .ds-btn-primary{background:var(--shell);border-color:var(--shell);color:#fff} .ds-btn-primary:hover{background:var(--shell-strong);border-color:var(--shell-strong)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Default secondary: teal stroke, teal wash on hover.",
+      "html": "<button class=\"ds-btn ds-btn-outline\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z\"/></svg>Scan struk</button>",
+      "css": ":host{--shell:#14525c;--shell-strong:#0c3940;--brand:#14525c;--brand-strong:#0c3940;--brand-soft:#e3eeef;--bg:#f3f6f4;--surface:#fff;--surface-2:#eef4f4;--border:#9ec1c3;--border-soft:#d3e3e3;--text:#151816;--text-muted:#4c5a58;--meterai:#b4245a;--meterai-strong:#951a49;--income:#1e7a4c;--hatch:repeating-linear-gradient(135deg,var(--surface-2) 0 2px,var(--surface) 2px 7px);font-family:Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:1.5px solid;border-radius:4px;font:600 1rem Barlow,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease,color .15s ease} .ds-btn:focus-visible{outline:2.5px solid var(--meterai);outline-offset:2px} .ds-btn-outline{background:transparent;border-color:var(--brand);color:var(--brand)} .ds-btn-outline:hover{background:var(--brand-soft);color:var(--brand-strong)}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Standard field with teal label above.",
+      "html": "<label class=\"ds-field\"><span>Keterangan</span><input placeholder=\"Contoh: makan siang\"></label>",
+      "css": ":host{--shell:#14525c;--shell-strong:#0c3940;--brand:#14525c;--brand-strong:#0c3940;--brand-soft:#e3eeef;--bg:#f3f6f4;--surface:#fff;--surface-2:#eef4f4;--border:#9ec1c3;--border-soft:#d3e3e3;--text:#151816;--text-muted:#4c5a58;--meterai:#b4245a;--meterai-strong:#951a49;--income:#1e7a4c;--hatch:repeating-linear-gradient(135deg,var(--surface-2) 0 2px,var(--surface) 2px 7px);font-family:Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-field{display:block} .ds-field span{display:block;margin-bottom:6px;font-size:.9rem;font-weight:600;color:var(--brand)} .ds-field input{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text);font:1rem Barlow,system-ui,sans-serif} .ds-field input::placeholder{color:var(--text-muted);opacity:1} .ds-field input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}"
+    },
+    {
+      "name": "Rp Box with Terbilang",
+      "kind": "custom",
+      "refersTo": "rp-field",
+      "description": "Signature amount field: teal Rp cell, hatched field, amount read back in words.",
+      "html": "<div><div class=\"ds-rp\"><span>Rp</span><input inputmode=\"numeric\" value=\"25.000\" aria-label=\"Jumlah\"></div><div class=\"ds-terbilang\"><small>Terbilang</small><span>dua puluh lima ribu rupiah</span></div></div>",
+      "css": ":host{--shell:#14525c;--shell-strong:#0c3940;--brand:#14525c;--brand-strong:#0c3940;--brand-soft:#e3eeef;--bg:#f3f6f4;--surface:#fff;--surface-2:#eef4f4;--border:#9ec1c3;--border-soft:#d3e3e3;--text:#151816;--text-muted:#4c5a58;--meterai:#b4245a;--meterai-strong:#951a49;--income:#1e7a4c;--hatch:repeating-linear-gradient(135deg,var(--surface-2) 0 2px,var(--surface) 2px 7px);font-family:Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-rp{display:flex;min-height:60px;border:2px solid var(--brand);border-radius:4px;overflow:hidden;background:var(--hatch)} .ds-rp>span{display:flex;align-items:center;padding:0 14px;background:var(--shell);color:#fff;font:600 1.25rem 'Barlow Semi Condensed',Barlow,sans-serif} .ds-rp input{flex:1;min-width:0;padding:0 14px;border:0;background:transparent;color:var(--text);font:600 clamp(1.6rem,5vw,2rem) Barlow,sans-serif} .ds-rp input:focus{outline:none} .ds-rp:focus-within{outline:2.5px solid var(--meterai);outline-offset:2px} .ds-terbilang{display:flex;flex-direction:column;margin-top:8px} .ds-terbilang small{font-size:.75rem;font-weight:600;color:var(--text-muted)} .ds-terbilang span{padding-bottom:4px;border-bottom:1.5px dotted var(--border);font-size:1.05rem;font-weight:500;color:var(--brand)}"
+    },
+    {
+      "name": "Category Chip",
+      "kind": "chip",
+      "refersTo": "chip-kategori",
+      "description": "Pill chip; icon, selected border and tint come from the user's category colour.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" style=\"--kat:#e0457b\" aria-pressed=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 7V6a5 5 0 0 1 10 0v1h3l-1 14H5L4 7h3zm2 0h6V6a3 3 0 0 0-6 0v1z\"/></svg>Belanja</button><button class=\"ds-chip\" style=\"--kat:#2f9e8f\" aria-pressed=\"false\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 21 3.5 12.6A5 5 0 0 1 12 5.5a5 5 0 0 1 8.5 7.1L12 21z\"/></svg>Kesehatan</button></div>",
+      "css": ":host{--shell:#14525c;--shell-strong:#0c3940;--brand:#14525c;--brand-strong:#0c3940;--brand-soft:#e3eeef;--bg:#f3f6f4;--surface:#fff;--surface-2:#eef4f4;--border:#9ec1c3;--border-soft:#d3e3e3;--text:#151816;--text-muted:#4c5a58;--meterai:#b4245a;--meterai-strong:#951a49;--income:#1e7a4c;--hatch:repeating-linear-gradient(135deg,var(--surface-2) 0 2px,var(--surface) 2px 7px);font-family:Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-chips{display:flex;gap:8px;flex-wrap:wrap} .ds-chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1.5px solid var(--border);border-radius:22px;background:var(--surface);color:var(--text);font:500 .95rem Barlow,sans-serif;cursor:pointer} .ds-chip svg{color:var(--kat)} .ds-chip:hover{border-color:var(--kat)} .ds-chip[aria-pressed=true]{border:2px solid var(--kat);background:color-mix(in srgb,var(--kat) 16%,var(--surface));font-weight:600} .ds-chip:focus-visible{outline:2.5px solid var(--meterai);outline-offset:2px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat white sheet on kertas, 1px garis border, no shadow.",
+      "html": "<section class=\"ds-card\"><h2>Ringkasan</h2><dl><div><dt>Pemasukan</dt><dd class=\"in\">Rp 8.775.000</dd></div><div><dt>Pengeluaran</dt><dd>Rp 3.025.000</dd></div></dl></section>",
+      "css": ":host{--shell:#14525c;--shell-strong:#0c3940;--brand:#14525c;--brand-strong:#0c3940;--brand-soft:#e3eeef;--bg:#f3f6f4;--surface:#fff;--surface-2:#eef4f4;--border:#9ec1c3;--border-soft:#d3e3e3;--text:#151816;--text-muted:#4c5a58;--meterai:#b4245a;--meterai-strong:#951a49;--income:#1e7a4c;--hatch:repeating-linear-gradient(135deg,var(--surface-2) 0 2px,var(--surface) 2px 7px);font-family:Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-card{padding:18px 20px 20px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text)} .ds-card h2{margin:0 0 8px;font:600 1.3rem 'Barlow Semi Condensed',sans-serif;color:var(--brand)} .ds-card dl{margin:0} .ds-card dl div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-soft)} .ds-card dt{color:var(--text-muted)} .ds-card dd{margin:0;font-weight:600} .ds-card dd.in{color:var(--income)}"
+    },
+    {
+      "name": "Tercatat Stamp",
+      "kind": "custom",
+      "description": "Persistent save confirmation: rotated meterai stamp beside the entry read back.",
+      "html": "<div class=\"ds-tercatat\" role=\"status\"><span class=\"ds-cap\">Tercatat</span><p>Es teh &amp; gorengan, Rp 25.000, hari ini.</p></div>",
+      "css": ":host{--shell:#14525c;--shell-strong:#0c3940;--brand:#14525c;--brand-strong:#0c3940;--brand-soft:#e3eeef;--bg:#f3f6f4;--surface:#fff;--surface-2:#eef4f4;--border:#9ec1c3;--border-soft:#d3e3e3;--text:#151816;--text-muted:#4c5a58;--meterai:#b4245a;--meterai-strong:#951a49;--income:#1e7a4c;--hatch:repeating-linear-gradient(135deg,var(--surface-2) 0 2px,var(--surface) 2px 7px);font-family:Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-tercatat{display:flex;align-items:center;gap:16px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:6px} .ds-tercatat p{margin:0;color:var(--text)} .ds-cap{flex-shrink:0;padding:4px 12px;border:2.5px solid var(--meterai);border-radius:4px;color:var(--meterai);font:700 1.35rem 'Barlow Semi Condensed',sans-serif;letter-spacing:.04em;transform:rotate(-4deg);animation:ds-cap .5s cubic-bezier(.16,1,.3,1) both} @keyframes ds-cap{from{opacity:0;transform:rotate(-4deg) scale(1.6);filter:blur(2px)}to{opacity:1;transform:rotate(-4deg) scale(1)}} @media (prefers-reduced-motion:reduce){.ds-cap{animation:none}}"
+    },
+    {
+      "name": "Phone Tab Bar",
+      "kind": "nav",
+      "refersTo": "nav-fab",
+      "description": "Five-slot bottom bar at 768px and below; magenta + raised in the centre.",
+      "html": "<nav class=\"ds-mnav\"><a class=\"on\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 3 2 12h3v8h5v-5h4v5h5v-8h3z\"/></svg><span>Beranda</span></a><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z\"/></svg><span>Transaksi</span></a><button class=\"ds-fab\" aria-label=\"Tambah\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z\"/></svg></button><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M3 3h2v16h16v2H3zm4 12 4-5 3 3 5-6 1.5 1.3L14 16l-3-3-2.5 3z\"/></svg><span>Laporan</span></a><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z\"/></svg><span>Atur</span></a></nav>",
+      "css": ":host{--shell:#14525c;--shell-strong:#0c3940;--brand:#14525c;--brand-strong:#0c3940;--brand-soft:#e3eeef;--bg:#f3f6f4;--surface:#fff;--surface-2:#eef4f4;--border:#9ec1c3;--border-soft:#d3e3e3;--text:#151816;--text-muted:#4c5a58;--meterai:#b4245a;--meterai-strong:#951a49;--income:#1e7a4c;--hatch:repeating-linear-gradient(135deg,var(--surface-2) 0 2px,var(--surface) 2px 7px);font-family:Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums} .ds-mnav{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding:6px 8px 10px;margin-top:30px;background:var(--surface);border-top:1px solid var(--border)} .ds-mnav a{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:48px;justify-content:flex-end;color:var(--text-muted);font-size:.8rem;font-weight:500;text-decoration:none} .ds-mnav a.on{color:var(--brand);font-weight:700} .ds-fab{justify-self:center;align-self:center;width:58px;height:58px;margin-top:-26px;border:0;border-radius:50%;background:var(--meterai);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 10px 18px -8px rgba(12,57,64,.6)} .ds-fab:hover{background:var(--meterai-strong)} .ds-fab:focus-visible{outline:2.5px solid var(--meterai);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Kuitansi",
+    "overview": "Every entry is a small receipt. A deep tinta-teal shell holds a pale kertas (paper) ground, forms sit on white sheets ruled in pale teal garis, and the amount is written into a boxed Rp field and read back underneath in words (terbilang). The stamp that confirms a save is printed in meterai magenta, the colour of an Indonesian duty stamp. That stamp, Simpan and the + button are the only places the colour appears.\n\nThe density is that of a pocket ledger: one column of ruled rows on a phone, two columns on desktop (the Catat cepat form on the left, balance, notes and history on the right). Surfaces stay flat and are told apart by tone and hairline rules. Shadows appear only on things that float above the page. Type is Barlow throughout, with its Semi Condensed cut for headings, the balance and the Rp cell. Figures are tabular everywhere so columns of rupiah line up.\n\nIt should feel like a household's own book, never a bank. Warmth comes from the paper ground, the handwritten-receipt structure and the informal Indonesian copy, not from decoration.",
+    "keyCharacteristics": [
+      "A teal shell (sidebar on desktop, header band on phone) around a pale paper ground with white forms.",
+      "Rp box: a solid teal \"Rp\" cell beside a finely hatched white field, with the terbilang readout on a dotted rule below.",
+      "Magenta meterai is reserved for the commit action and its confirmation.",
+      "Expenses are written in ink. Only income gets a colour (green).",
+      "Square-ish 4px corners on fields and buttons, pill chips for categories, round category medallions.",
+      "Category colours and icons belong to the user and are shown exactly as chosen."
+    ],
+    "rules": [
+      {
+        "name": "The Meterai Rule",
+        "body": "Magenta fills or inks only three things: Simpan, the + button and the Tercatat stamp. Its one other use is the focus outline, which is a state and not a surface. Every other action is teal or neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Expense Rule",
+        "body": "Expenses are written in ink with a \"−\" sign. Red is for danger and errors only. A household's spending is not an alarm.",
+        "section": "colors"
+      },
+      {
+        "name": "The User Colour Rule",
+        "body": "Category colours and icons are user data. They fill round medallions with a white glyph, colour the chip icon, the selected chip border and a 16% tint (`color-mix`), and the category bar in Laporan. They are never recoloured, and text is never set in them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every figure is tabular (`font-variant-numeric: tabular-nums` on body), and \"Rp\" is joined to its number by a non-breaking space so the pair never wraps apart.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Labels, buttons and headings are sentence case at normal tracking. The only letter-spaced type is the stamp.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "Cards, lists and forms never cast shadows. If it sits on the page, it is drawn with a rule. If it floats above the page, it gets a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reach every colour through the custom properties (`--shell`, `--brand`, `--meterai`, `--income`, `--text`, `--border` …) so light and dark mode both work.",
+      "Do write every rupiah figure with the Rp box or `rupiah()` formatting: \"Rp\", a non-breaking space, dot thousands, tabular figures.",
+      "Do read an entered amount back as terbilang wherever a number is typed.",
+      "Do keep Simpan and the date button on one row, with category chips scrolling sideways on phone, so the commit action stays in the first viewport.",
+      "Do keep tap targets at least 44px, and give focus the 2.5px meterai outline (white on the teal shell).",
+      "Do let `prefers-reduced-motion` remove every transition and animation, including the stamp."
+    ],
+    "donts": [
+      "Don't use meterai magenta for anything except Simpan, the + button, the Tercatat stamp and the focus outline.",
+      "Don't colour expenses red. Red is for destructive actions and errors.",
+      "Don't recolour, normalise or tint-shift a user's category colour, or set text in it.",
+      "Don't add shadows to cards, lists or forms. Shadows belong only to the auth card, the + button and the bottom sheet.",
+      "Don't animate figures (no count-up on the balance or totals). Numbers appear at their final value.",
+      "Don't auto-dismiss the Tercatat stamp or error alerts.",
+      "Don't fade placeholders or secondary text below full muted ink."
+    ]
+  }
+}

@@ -251,13 +251,15 @@
     photoButton.addEventListener("click", () => {
       if (!currentRun) setMode("photo")
     })
+    // Kartu "Catat cepat" di Beranda dibuka langsung sebagai form (data-start-mode="manual").
+    const startMode = panel.dataset.startMode === "manual" ? "manual" : "photo"
     form.addEventListener("transaction:open", () => {
       if (!currentRun) {
-        setMode("photo")
+        setMode(startMode)
         form.scrollTop = 0
       }
     })
-    setMode("photo")
+    setMode(startMode)
 
     async function scan(file) {
       if (!file) return

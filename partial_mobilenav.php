@@ -1,6 +1,6 @@
 <?php
 /**
- * Navigasi bawah untuk layar HP (<= 768px): tab bar Dashboard / Laporan / + / Atur
+ * Navigasi bawah untuk layar HP (<= 768px): tab bar Beranda / Transaksi / + / Laporan / Atur
  * plus bottom sheet "Tambah Transaksi".
  *
  * Sertakan tepat sebelum </body> pada halaman terkunci.
@@ -15,12 +15,12 @@ $kat_sheet = ambil_kategori($koneksi, $UID);
 <div class="sheet-tambah" id="sheetTambah" role="dialog" aria-modal="true" aria-label="Tambah transaksi">
     <div class="sheet-grip"></div>
     <div class="sheet-head">
-        <h3><i class="fas fa-plus-circle"></i> Tambah Transaksi</h3>
+        <h3>Catat transaksi</h3>
         <button type="button" class="sheet-close" id="sheetClose" aria-label="Tutup">&times;</button>
     </div>
     <form action="tambah.php" method="post" class="sheet-form">
         <?= csrf_field() ?>
-        <?php require __DIR__ . '/partial_scan_struk.php'; ?>
+        <?php $scan_mulai_manual = false; require __DIR__ . '/partial_scan_struk.php'; ?>
         <?php $transaction_prefix = 's_'; $transaction_categories = $kat_sheet; require __DIR__ . '/partial_transaction_fields.php'; ?>
     </form>
 </div>
