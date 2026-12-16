@@ -37,10 +37,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $kategori_id = ($kategori_id !== '') ? (int) $kategori_id : null;
     if ($kategori_id !== null) {
         $stmt = $koneksi->prepare("SELECT tipe FROM kategori WHERE id = ? AND user_id = ?");
-        $stmt->bind_param('ii', $kategori_id, $UID);
+        $stmt->bindValue(1, $kategori_id, $kategori_id === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(2, $UID, PDO::PARAM_INT);
         $stmt->execute();
-        $kat = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
+        $kat = $stmt->fetch();
+        $stmt->closeCursor();
         if (!$kat) {
             $kategori_id = null;
         } elseif ($kat['tipe'] !== $tipe) {
@@ -51,14 +52,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Pastikan transaksi memang milik user ini
     if (!$errors && $id > 0) {
         $cek = $koneksi->prepare("SELECT id FROM transaksi WHERE id = ? AND user_id = ?");
-        $cek->bind_param('ii', $id, $UID);
+        $cek->bindValue(1, $id, PDO::PARAM_INT);
+        $cek->bindValue(2, $UID, PDO::PARAM_INT);
         $cek->execute();
-        if (!$cek->get_result()->fetch_assoc()) {
-            $cek->close();
+        if (!$cek->fetch()) {
+            $cek->closeCursor();
             http_response_code(404);
             die('Transaksi tidak ditemukan. <a href="index.php">&larr; Kembali</a>');
         }
-        $cek->close();
+        $cek->closeCursor();
     }
 
     if (!$errors) {
@@ -66,9 +68,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $koneksi->prepare(
             "UPDATE transaksi SET tanggal = ?, keterangan = ?, jumlah = ?, tipe = ?, kategori_id = ? WHERE id = ? AND user_id = ?"
         );
-        $stmt->bind_param('ssisiii', $tanggal, $keterangan, $jumlah, $tipe, $kategori_id, $id, $UID);
+        $stmt->bindValue(1, $tanggal, PDO::PARAM_STR);
+        $stmt->bindValue(2, $keterangan, PDO::PARAM_STR);
+        $stmt->bindValue(3, $jumlah, PDO::PARAM_INT);
+        $stmt->bindValue(4, $tipe, PDO::PARAM_STR);
+        $stmt->bindValue(5, $kategori_id, $kategori_id === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(6, $id, PDO::PARAM_INT);
+        $stmt->bindValue(7, $UID, PDO::PARAM_INT);
         $stmt->execute();
-        $stmt->close();
+        $stmt->closeCursor();
 
         set_flash('Transaksi berhasil diperbarui.');
         header('Location: ' . $kembali);
@@ -87,10 +95,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 } else {
     $id = (int) ($_GET['id'] ?? 0);
     $stmt = $koneksi->prepare("SELECT * FROM transaksi WHERE id = ? AND user_id = ?");
-    $stmt->bind_param('ii', $id, $UID);
+    $stmt->bindValue(1, $id, PDO::PARAM_INT);
+    $stmt->bindValue(2, $UID, PDO::PARAM_INT);
     $stmt->execute();
-    $data = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    $data = $stmt->fetch();
+    $stmt->closeCursor();
 
     if (!$data) {
         http_response_code(404);
@@ -105,30 +114,30 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Edit Transaksi</title>
+    <title>Ubah transaksi — FinTrack</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=<?= filemtime(__DIR__ . '/styles.css') ?>">
     <script>(function(){try{var t=localStorage.getItem("appTheme");if(!t)t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
 <body>
     <div class="app-container">
         <nav class="sidebar">
             <div class="sidebar-header">
-                <h3><i class="fas fa-wallet"></i> FinTrack</h3>
+                <h3><i class="fas fa-wallet"></i> <span>FinTrack</span></h3>
             </div>
             <ul class="sidebar-menu">
-                <li><a href="index.php"><i class="fas fa-home"></i> Dashboard</a></li>
-                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> Transaksi</a></li>
-                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> Laporan</a></li>
-                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> Pengaturan</a></li>
+                <li><a href="index.php"><i class="fas fa-home"></i> <span>Beranda</span></a></li>
+                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> <span>Transaksi</span></a></li>
+                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> <span>Laporan</span></a></li>
+                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> <span>Pengaturan</span></a></li>
             </ul>
         </nav>
 
         <main class="content">
             <header class="content-header">
                 <?= topbar_user($USER) ?>
-                <h1><i class="fas fa-pen"></i> Edit Transaksi</h1>
+                <h1>Ubah transaksi</h1>
             </header>
 
             <?php if ($errors): ?>
@@ -137,10 +146,7 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
                 </div>
             <?php endif; ?>
 
-            <div class="card" style="max-width: 640px;">
-                <div class="card-header">
-                    <h2>Ubah Data Transaksi</h2>
-                </div>
+            <div class="card edit-card">
                 <div class="card-body">
                     <form action="edit.php" method="post" class="transaction-form">
                         <?= csrf_field() ?>
@@ -148,30 +154,29 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
                         <input type="hidden" name="kembali" value="<?= e($kembali) ?>">
 
                         <div class="form-group">
-                            <label for="tanggal"><i class="fas fa-calendar"></i> Tanggal</label>
-                            <input type="date" id="tanggal" name="tanggal" class="form-control"
-                                   value="<?= e($data['tanggal']) ?>" required>
+                            <label for="jumlah">Jumlah</label>
+                            <div class="rp-box">
+                                <span aria-hidden="true">Rp</span>
+                                <input type="text" inputmode="numeric" id="jumlah" name="jumlah" class="js-rupiah"
+                                       value="<?= (int) $data['jumlah'] ?>" aria-describedby="terbilang" autocomplete="off" required>
+                            </div>
+                            <p class="terbilang"><span class="terbilang-label">Terbilang</span><span class="terbilang-teks" id="terbilang" data-terbilang-for="jumlah"></span></p>
                         </div>
                         <div class="form-group">
-                            <label for="keterangan"><i class="fas fa-file-alt"></i> Keterangan</label>
+                            <label for="tipe">Jenis transaksi</label>
+                            <select id="tipe" name="tipe" class="form-select" required>
+                                <option value="pengeluaran" <?= $data['tipe'] === 'pengeluaran' ? 'selected' : '' ?>>Pengeluaran</option>
+                                <option value="pemasukan" <?= $data['tipe'] === 'pemasukan' ? 'selected' : '' ?>>Pemasukan</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="keterangan">Keterangan</label>
                             <input type="text" id="keterangan" name="keterangan" class="form-control"
                                    value="<?= e($data['keterangan']) ?>" required>
                         </div>
                         <div class="form-group">
-                            <label for="jumlah"><i class="fas fa-money-bill"></i> Jumlah (Rp)</label>
-                            <input type="text" inputmode="numeric" id="jumlah" name="jumlah" class="form-control js-rupiah"
-                                   value="<?= (int) $data['jumlah'] ?>" autocomplete="off" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="tipe"><i class="fas fa-exchange-alt"></i> Tipe Transaksi</label>
-                            <select id="tipe" name="tipe" class="form-control" required>
-                                <option value="pemasukan" <?= $data['tipe'] === 'pemasukan' ? 'selected' : '' ?>>Pemasukan</option>
-                                <option value="pengeluaran" <?= $data['tipe'] === 'pengeluaran' ? 'selected' : '' ?>>Pengeluaran</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="kategori_id"><i class="fas fa-tags"></i> Kategori</label>
-                            <select id="kategori_id" name="kategori_id" class="form-control">
+                            <label for="kategori_id">Kategori</label>
+                            <select id="kategori_id" name="kategori_id" class="form-select">
                                 <option value="">— Tanpa kategori —</option>
                                 <?php foreach ($daftar_kategori as $k): ?>
                                     <option value="<?= (int) $k['id'] ?>" data-tipe="<?= e($k['tipe']) ?>"
@@ -181,11 +186,14 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                        <div class="form-group">
+                            <label for="tanggal">Tanggal</label>
+                            <input type="date" id="tanggal" name="tanggal" class="form-control"
+                                   value="<?= e($data['tanggal']) ?>" required>
+                        </div>
 
-                        <div class="btn-block">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-save"></i> Simpan Perubahan
-                            </button>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-simpan">Simpan perubahan</button>
                             <a href="<?= e($kembali) ?>" class="btn btn-outline-secondary">Batal</a>
                         </div>
                     </form>
@@ -195,7 +203,7 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="script.js"></script>
+    <script src="script.js?v=<?= filemtime(__DIR__ . '/script.js') ?>"></script>
     <script>
         // Saring pilihan kategori sesuai tipe transaksi
         (function () {

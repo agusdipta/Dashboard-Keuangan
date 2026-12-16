@@ -2,33 +2,31 @@
 require __DIR__ . '/auth.php';
 $AKTIF = 'dashboard';
 
-// Saldo awal milik user ini
-$saldo_awal = saldo_awal_user($koneksi, $UID);
-
 // Periode bulan ini & bulan lalu
 $bulan_ini  = (int) date('m');
 $tahun_ini  = (int) date('Y');
 $bulan_lalu = (int) date('m', strtotime('first day of -1 month'));
-$tahun_lalu = (int) date('Y', strtotime('first day of -1 month'));
 
 /** Ambil transaksi satu bulan milik satu user, beserta data kategorinya. */
-function transaksi_bulan(mysqli $koneksi, int $user_id, int $bulan, int $tahun): array
+function transaksi_bulan(PDO $koneksi, int $user_id, int $bulan, int $tahun): array
 {
     $stmt = $koneksi->prepare(
         "SELECT t.*, k.nama AS kategori_nama, k.ikon AS kategori_ikon, k.warna AS kategori_warna
          FROM transaksi t
          LEFT JOIN kategori k ON k.id = t.kategori_id
-         WHERE t.user_id = ? AND MONTH(t.tanggal) = ? AND YEAR(t.tanggal) = ?
+         WHERE t.user_id = ? AND EXTRACT(MONTH FROM t.tanggal) = ? AND EXTRACT(YEAR FROM t.tanggal) = ?
          ORDER BY t.tanggal DESC, t.id DESC"
     );
-    $stmt->bind_param('iii', $user_id, $bulan, $tahun);
+    $stmt->bindValue(1, $user_id, PDO::PARAM_INT);
+    $stmt->bindValue(2, $bulan, PDO::PARAM_INT);
+    $stmt->bindValue(3, $tahun, PDO::PARAM_INT);
     $stmt->execute();
-    $res = $stmt->get_result();
+    $res = $stmt;
     $rows = [];
-    while ($row = $res->fetch_assoc()) {
+    while ($row = $res->fetch()) {
         $rows[] = $row;
     }
-    $stmt->close();
+    $stmt->closeCursor();
     return $rows;
 }
 
@@ -47,282 +45,165 @@ function ringkas_transaksi(array $rows): array
     return [$masuk, $keluar];
 }
 
-/**
- * Pill persentase perubahan dibanding bulan lalu.
- * $buruk_jika_naik = true untuk pengeluaran (naik = jelek).
- */
-function trend_pill(float $now, float $prev, bool $buruk_jika_naik = false): string
+/** Kalimat perbandingan saldo dengan akhir bulan lalu, mis. "24,2% di atas akhir November". */
+function trend_teks(float $now, float $prev, string $bulan_lalu): string
 {
     if ($prev == 0.0) {
-        if ($now == 0.0) {
-            return "<span class='trend flat' title='Dibanding bulan lalu'><i class='fas fa-minus'></i> —</span>";
-        }
-        $kelas = $buruk_jika_naik ? 'bad' : 'good';
-        return "<span class='trend $kelas' title='Dibanding bulan lalu'><i class='fas fa-arrow-up'></i> baru</span>";
+        return '';
     }
     $delta = ($now - $prev) / abs($prev) * 100;
     if (abs($delta) < 0.05) {
-        return "<span class='trend flat' title='Dibanding bulan lalu'><i class='fas fa-minus'></i> 0%</span>";
+        return "Sama dengan akhir $bulan_lalu";
     }
-    $naik = $delta > 0;
-    $baik = $buruk_jika_naik ? !$naik : $naik;
-    $kelas = $baik ? 'good' : 'bad';
-    $panah = $naik ? 'fa-arrow-up' : 'fa-arrow-down';
-    return "<span class='trend $kelas' title='Dibanding bulan lalu'><i class='fas $panah'></i> "
-        . number_format(abs($delta), 1, ',', '.') . "%</span>";
+    return number_format(abs($delta), 1, ',', '.') . '% ' . ($delta > 0 ? 'di atas' : 'di bawah') . " akhir $bulan_lalu";
 }
 
 $tx_ini  = transaksi_bulan($koneksi, $UID, $bulan_ini, $tahun_ini);
-$tx_lalu = transaksi_bulan($koneksi, $UID, $bulan_lalu, $tahun_lalu);
 
 [$total_pemasukan_ini, $total_pengeluaran_ini]   = ringkas_transaksi($tx_ini);
-[$total_pemasukan_lalu, $total_pengeluaran_lalu] = ringkas_transaksi($tx_lalu);
 
-$saldo_akhir_ini  = $saldo_awal + $total_pemasukan_ini - $total_pengeluaran_ini;
-$saldo_akhir_lalu = $saldo_awal + $total_pemasukan_lalu - $total_pengeluaran_lalu;
+// Saldo kumulatif: semua transaksi sampai hari ini; pembanding = saldo di akhir bulan lalu
+$saldo_akhir_ini  = saldo_sebelum($koneksi, $UID, date('Y-m-d', strtotime('+1 day')));
+$saldo_akhir_lalu = saldo_sebelum($koneksi, $UID, date('Y-m-01'));
+$trend = trend_teks((float) $saldo_akhir_ini, (float) $saldo_akhir_lalu, NAMA_BULAN[$bulan_lalu]);
 
-// --- Data grafik dashboard (dihitung dari transaksi bulan ini) ---
-$donut = [];
+$nama_depan = strtok(trim($USER['nama_lengkap']), ' ') ?: 'kamu';
+$hari_ini_teks = NAMA_HARI[(int) date('w')] . ', ' . date('j') . ' ' . NAMA_BULAN[$bulan_ini];
+
+// Catatan bulan ini: kategori terbesar, porsi terpakai, transaksi tanpa kategori
+$per_kategori = [];
+$tanpa_kategori = 0;
 foreach ($tx_ini as $r) {
-    if ($r['tipe'] !== 'pengeluaran') {
-        continue;
+    if (!$r['kategori_id']) {
+        $tanpa_kategori++;
     }
-    $nama = $r['kategori_nama'] ?: 'Tanpa Kategori';
-    if (!isset($donut[$nama])) {
-        $donut[$nama] = ['total' => 0.0, 'warna' => $r['kategori_warna'] ?: '#9e9e9e'];
+    if ($r['tipe'] === 'pengeluaran') {
+        $nama = $r['kategori_nama'] ?: 'Tanpa kategori';
+        $per_kategori[$nama] = ($per_kategori[$nama] ?? 0) + (float) $r['jumlah'];
     }
-    $donut[$nama]['total'] += (float) $r['jumlah'];
 }
-uasort($donut, fn($a, $b) => $b['total'] <=> $a['total']);
+arsort($per_kategori);
+$sisa_hari = (int) date('t') - (int) date('j');
 
-$tren_urut = $tx_ini;
-usort($tren_urut, fn($a, $b) => strcmp($a['tanggal'], $b['tanggal']) ?: ($a['id'] <=> $b['id']));
-$tren_label = [];
-$tren_nilai = [];
-$run = (float) $saldo_awal;
-foreach ($tren_urut as $r) {
-    $run += $r['tipe'] === 'pemasukan' ? (float) $r['jumlah'] : -(float) $r['jumlah'];
-    $key = date('Y-m-d', strtotime($r['tanggal']));
-    $tren_label[$key] = date('d M', strtotime($r['tanggal']));
-    $tren_nilai[$key] = $run;
+if ($per_kategori) {
+    $kat_terbesar = array_key_first($per_kategori);
+    $catatan_kategori = $kat_terbesar . ' paling banyak: ' . rupiah($per_kategori[$kat_terbesar])
+        . ' (' . number_format($per_kategori[$kat_terbesar] / $total_pengeluaran_ini * 100, 0) . '%)';
+} else {
+    $catatan_kategori = 'Belum ada pengeluaran bulan ini';
 }
-$tren_label = array_values($tren_label);
-$tren_nilai = array_values($tren_nilai);
+$catatan_terpakai = $total_pemasukan_ini > 0
+    ? 'Baru ' . number_format(min(100, $total_pengeluaran_ini / $total_pemasukan_ini * 100), 0) . "% pemasukan terpakai. Sisa $sisa_hari hari."
+    : "Belum ada pemasukan bulan ini. Sisa $sisa_hari hari.";
 
 $daftar_kategori = ambil_kategori($koneksi, $UID);
 $flash = get_flash();
 
-// Riwayat di Dashboard hanya pratinjau — sisanya dilihat di Laporan
+// Riwayat di Beranda hanya pratinjau, dikelompokkan per hari — sisanya di halaman Transaksi
 const RIWAYAT_MAKS = 6;
-$rentang_ini  = 'tanggal_mulai=' . date('Y-m-01') . '&tanggal_akhir=' . date('Y-m-t');
-$rentang_lalu = 'tanggal_mulai=' . date('Y-m-01', strtotime('first day of -1 month'))
-              . '&tanggal_akhir=' . date('Y-m-t', strtotime('first day of -1 month'));
+$rentang_ini = 'tanggal_mulai=' . date('Y-m-01') . '&tanggal_akhir=' . date('Y-m-t');
+$riwayat_hari = kelompok_per_hari(array_slice($tx_ini, 0, RIWAYAT_MAKS));
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Pengelolaan Keuangan</title>
+    <title>Beranda — FinTrack</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=<?= filemtime(__DIR__ . '/styles.css') ?>">
     <script>(function(){try{var t=localStorage.getItem("appTheme");if(!t)t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
 <body>
     <div class="app-container">
         <nav class="sidebar">
             <div class="sidebar-header">
-                <h3><i class="fas fa-wallet"></i> FinTrack</h3>
+                <h3><i class="fas fa-wallet"></i> <span>FinTrack</span></h3>
             </div>
             <ul class="sidebar-menu">
-                <li class="active"><a href="index.php"><i class="fas fa-home"></i> Dashboard</a></li>
-                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> Transaksi</a></li>
-                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> Laporan</a></li>
-                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> Pengaturan</a></li>
+                <li class="active"><a href="index.php"><i class="fas fa-home"></i> <span>Beranda</span></a></li>
+                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> <span>Transaksi</span></a></li>
+                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> <span>Laporan</span></a></li>
+                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> <span>Pengaturan</span></a></li>
             </ul>
         </nav>
 
         <main class="content">
             <header class="content-header">
                 <?= topbar_user($USER) ?>
-                <h1><i class="fas fa-chart-pie"></i> Dashboard Keuangan</h1>
+                <p class="sapa-tgl"><?= e($hari_ini_teks) ?></p>
+                <h1>Halo, <?= e($nama_depan) ?></h1>
+                <section class="saldo" aria-label="Saldo">
+                    <div>
+                        <h2 class="saldo-label">Saldo kamu</h2>
+                        <p class="saldo-amount"><?= rupiah($saldo_akhir_ini) ?></p>
+                    </div>
+                    <dl class="saldo-split">
+                        <div><dt>Masuk</dt><dd><?= rupiah($total_pemasukan_ini) ?></dd></div>
+                        <div><dt>Keluar</dt><dd><?= rupiah($total_pengeluaran_ini) ?></dd></div>
+                    </dl>
+                    <?php if ($trend): ?><p class="saldo-trend"><?= e($trend) ?></p><?php endif; ?>
+                </section>
             </header>
 
-            <?php if ($flash): ?>
+            <?php if ($flash && $flash['tipe'] === 'tercatat'): ?>
+                <div class="app-flash tercatat" role="status">
+                    <span class="tercatat-cap">Tercatat</span>
+                    <p><?= e($flash['pesan']) ?></p>
+                </div>
+            <?php elseif ($flash): ?>
                 <div class="alert alert-<?= e($flash['tipe']) ?> app-flash">
                     <i class="fas fa-<?= $flash['tipe'] === 'success' ? 'circle-check' : 'circle-exclamation' ?>"></i>
                     <?= e($flash['pesan']) ?>
                 </div>
             <?php endif; ?>
 
-            <div class="dashboard-summary">
-                <div class="summary-card current-balance">
-                    <div class="card-icon">
-                        <i class="fas fa-wallet"></i>
-                    </div>
-                    <div class="card-content">
-                        <h3>Saldo Saat Ini</h3>
-                        <p class="amount count-up" data-value="<?= (float) $saldo_akhir_ini ?>">Rp <?= number_format($saldo_akhir_ini, 0, ',', '.') ?></p>
-                        <?= trend_pill((float) $saldo_akhir_ini, (float) $saldo_akhir_lalu) ?>
-                    </div>
-                </div>
-                <div class="summary-card income">
-                    <div class="card-icon">
-                        <i class="fas fa-circle-down"></i>
-                    </div>
-                    <div class="card-content">
-                        <h3>Total Pemasukan</h3>
-                        <p class="amount count-up" data-value="<?= (float) $total_pemasukan_ini ?>">Rp <?= number_format($total_pemasukan_ini, 0, ',', '.') ?></p>
-                        <?= trend_pill((float) $total_pemasukan_ini, (float) $total_pemasukan_lalu) ?>
-                    </div>
-                </div>
-                <div class="summary-card expense">
-                    <div class="card-icon">
-                        <i class="fas fa-circle-up"></i>
-                    </div>
-                    <div class="card-content">
-                        <h3>Total Pengeluaran</h3>
-                        <p class="amount count-up" data-value="<?= (float) $total_pengeluaran_ini ?>">Rp <?= number_format($total_pengeluaran_ini, 0, ',', '.') ?></p>
-                        <?= trend_pill((float) $total_pengeluaran_ini, (float) $total_pengeluaran_lalu, true) ?>
-                    </div>
-                </div>
-            </div>
+            <div class="beranda-grid">
+                <section class="catat-cepat" aria-labelledby="catatJudul">
+                    <h2 id="catatJudul" class="catat-cepat-judul">Catat cepat</h2>
+                    <form action="tambah.php" method="post" class="transaction-form">
+                        <?= csrf_field() ?>
+                        <?php $scan_mulai_manual = true; require __DIR__ . '/partial_scan_struk.php'; ?>
+                        <?php $transaction_prefix = ''; $transaction_categories = $daftar_kategori; require __DIR__ . '/partial_transaction_fields.php'; ?>
+                    </form>
+                </section>
 
-            <div class="dashboard-charts">
-                <div class="card">
-                    <div class="card-header">
-                        <h2>Pengeluaran per Kategori</h2>
-                        <span class="card-sub"><?= date('F Y') ?></span>
-                    </div>
-                    <div class="card-body">
-                        <?php if ($donut): ?>
-                            <div class="chart-wrap"><canvas id="donutChart"></canvas></div>
-                        <?php else: ?>
-                            <p class="empty-state"><i class="fas fa-chart-pie"></i> Belum ada pengeluaran bulan ini.</p>
-                        <?php endif; ?>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="card-header">
-                        <h2>Tren Saldo</h2>
-                        <span class="card-sub"><?= date('F Y') ?></span>
-                    </div>
-                    <div class="card-body">
-                        <?php if (count($tren_nilai) > 0): ?>
-                            <div class="chart-wrap"><canvas id="trenChart"></canvas></div>
-                        <?php else: ?>
-                            <p class="empty-state"><i class="fas fa-chart-line"></i> Belum ada transaksi bulan ini.</p>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-
-            <div class="dashboard-cards">
-                <div class="card comparison-card">
-                    <div class="card-header">
-                        <h2>Perbandingan Bulan</h2>
-                    </div>
-                    <div class="card-body">
-                        <div class="comparison-container">
-                            <div class="comparison-item">
-                                <h4>Bulan Ini (<?= date('F Y') ?>)</h4>
-                                <div class="comparison-details">
-                                    <div class="detail-item">
-                                        <span class="label">Saldo Awal:</span>
-                                        <span class="value">Rp <?= number_format($saldo_awal, 0, ',', '.') ?></span>
-                                    </div>
-                                    <div class="detail-item">
-                                        <span class="label">Pemasukan:</span>
-                                        <span class="value income-text">Rp <?= number_format($total_pemasukan_ini, 0, ',', '.') ?></span>
-                                    </div>
-                                    <div class="detail-item">
-                                        <span class="label">Pengeluaran:</span>
-                                        <span class="value expense-text">Rp <?= number_format($total_pengeluaran_ini, 0, ',', '.') ?></span>
-                                    </div>
-                                    <div class="detail-item total">
-                                        <span class="label">Saldo Akhir:</span>
-                                        <span class="value">Rp <?= number_format($saldo_akhir_ini, 0, ',', '.') ?></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="comparison-item">
-                                <h4>Bulan Lalu (<?= date('F Y', strtotime('first day of -1 month')) ?>)</h4>
-                                <div class="comparison-details">
-                                    <div class="detail-item">
-                                        <span class="label">Saldo Awal:</span>
-                                        <span class="value">Rp <?= number_format($saldo_awal, 0, ',', '.') ?></span>
-                                    </div>
-                                    <div class="detail-item">
-                                        <span class="label">Pemasukan:</span>
-                                        <span class="value income-text">Rp <?= number_format($total_pemasukan_lalu, 0, ',', '.') ?></span>
-                                    </div>
-                                    <div class="detail-item">
-                                        <span class="label">Pengeluaran:</span>
-                                        <span class="value expense-text">Rp <?= number_format($total_pengeluaran_lalu, 0, ',', '.') ?></span>
-                                    </div>
-                                    <div class="detail-item total">
-                                        <span class="label">Saldo Akhir:</span>
-                                        <span class="value">Rp <?= number_format($saldo_akhir_lalu, 0, ',', '.') ?></span>
-                                    </div>
-                                </div>
-                            </div>
+                <div>
+                    <section class="dash-section" aria-labelledby="catatanJudul">
+                        <h2 id="catatanJudul" class="dash-section-title">Catatan <?= e(NAMA_BULAN[$bulan_ini]) ?></h2>
+                        <ul class="catatan-list">
+                            <li><?= e($catatan_kategori) ?></li>
+                            <li><?= e($catatan_terpakai) ?></li>
+                            <?php if ($tanpa_kategori > 0): ?>
+                                <li><?= $tanpa_kategori ?> transaksi belum berkategori. <a href="<?= e('transaksi.php?' . $rentang_ini) ?>">Rapikan</a></li>
+                            <?php else: ?>
+                                <li>Rata-rata pengeluaran <?= rupiah($total_pengeluaran_ini / (int) date('j')) ?> per hari.</li>
+                            <?php endif; ?>
+                        </ul>
+                        <div class="catatan-aksi">
+                            <a class="link-btn" href="laporan.php"><i class="fas fa-chart-line" aria-hidden="true"></i> Laporan lengkap</a>
+                            <button type="button" class="link-btn" id="exportCurrentMonth"><i class="fas fa-download" aria-hidden="true"></i> Ekspor PDF bulan ini</button>
                         </div>
-                    </div>
-                </div>
+                    </section>
 
-                <div class="card add-transaction-card">
-                    <div class="card-header">
-                        <h2>Tambah Transaksi</h2>
-                    </div>
-                    <div class="card-body">
-                        <form action="tambah.php" method="post" class="transaction-form">
-                            <?= csrf_field() ?>
-                            <?php require __DIR__ . '/partial_scan_struk.php'; ?>
-                            <?php $transaction_prefix = ''; $transaction_categories = $daftar_kategori; require __DIR__ . '/partial_transaction_fields.php'; ?>
-                        </form>
-                    </div>
-                </div>
-            </div>
-
-            <div class="transaction-history">
-                <div class="card">
-                    <div class="card-header">
-                        <h2>Riwayat Transaksi Bulan Ini</h2>
-                        <div class="card-actions">
-                            <button class="btn btn-sm btn-outline-primary" id="exportCurrentMonth">
-                                <i class="fas fa-download"></i> Ekspor
-                            </button>
+                    <section class="dash-section" aria-labelledby="riwayatJudul">
+                        <div class="dash-section-head">
+                            <h2 id="riwayatJudul" class="dash-section-title">Riwayat</h2>
+                            <?php if ($tx_ini): ?>
+                                <a class="card-link" href="<?= e('transaksi.php?' . $rentang_ini) ?>">Lihat semua (<?= count($tx_ini) ?>)</a>
+                            <?php endif; ?>
                         </div>
-                    </div>
-                    <div class="card-body">
-                        <?php render_tabel_transaksi(array_slice($tx_ini, 0, RIWAYAT_MAKS), 'index.php', false); ?>
-                        <?php if (count($tx_ini) > RIWAYAT_MAKS): ?>
-                            <a class="lihat-semua" href="<?= e('transaksi.php?' . $rentang_ini) ?>">
-                                Lihat semua (<?= count($tx_ini) ?> transaksi) <i class="fas fa-arrow-right"></i>
-                            </a>
+                        <?php if (!$riwayat_hari): ?>
+                            <p class="empty-state"><i class="fas fa-receipt"></i> Belum ada transaksi bulan ini.</p>
                         <?php endif; ?>
-                    </div>
-                </div>
-
-                <div class="card mt-4">
-                    <div class="card-header">
-                        <h2>Riwayat Transaksi Bulan Lalu</h2>
-                        <div class="card-actions">
-                            <button class="btn btn-sm btn-outline-primary" id="exportLastMonth">
-                                <i class="fas fa-download"></i> Ekspor
-                            </button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <?php render_tabel_transaksi(array_slice($tx_lalu, 0, RIWAYAT_MAKS), 'index.php', false); ?>
-                        <?php if (count($tx_lalu) > RIWAYAT_MAKS): ?>
-                            <a class="lihat-semua" href="<?= e('transaksi.php?' . $rentang_lalu) ?>">
-                                Lihat semua (<?= count($tx_lalu) ?> transaksi) <i class="fas fa-arrow-right"></i>
-                            </a>
-                        <?php endif; ?>
-                    </div>
+                        <?php foreach ($riwayat_hari as $tgl => $hari): ?>
+                            <?= judul_hari($tgl, $hari['total']) ?>
+                            <?php foreach ($hari['rows'] as $r): ?>
+                                <?= tx_item($r, 'index.php') ?>
+                            <?php endforeach; ?>
+                        <?php endforeach; ?>
+                    </section>
                 </div>
             </div>
         </main>
@@ -335,15 +216,8 @@ $rentang_lalu = 'tanggal_mulai=' . date('Y-m-01', strtotime('first day of -1 mon
         <input type="hidden" name="tanggal_akhir" value="<?= date('Y-m-t') ?>">
     </form>
 
-    <form id="pdfFormLastMonth" action="generate_pdf_html.php" method="post" target="_blank" style="display: none;">
-        <?= csrf_field() ?>
-        <input type="hidden" name="tanggal_mulai" value="<?= date('Y-m-01', strtotime('first day of -1 month')) ?>">
-        <input type="hidden" name="tanggal_akhir" value="<?= date('Y-m-t', strtotime('first day of -1 month')) ?>">
-    </form>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="script.js"></script>
+    <script src="script.js?v=<?= filemtime(__DIR__ . '/script.js') ?>"></script>
     <script>
         // Saring pilihan kategori sesuai tipe transaksi
         (function () {
@@ -373,80 +247,6 @@ $rentang_lalu = 'tanggal_mulai=' . date('Y-m-01', strtotime('first day of -1 mon
         document.getElementById('exportCurrentMonth').addEventListener('click', function () {
             document.getElementById('pdfFormCurrentMonth').submit();
         });
-
-        // Ekspor PDF bulan lalu
-        document.getElementById('exportLastMonth').addEventListener('click', function () {
-            document.getElementById('pdfFormLastMonth').submit();
-        });
-
-        // ---- Grafik Dashboard ----
-        (function () {
-            const styles = getComputedStyle(document.documentElement);
-            const accent = (styles.getPropertyValue('--primary-color') || '#4361ee').trim();
-            const surface = (styles.getPropertyValue('--surface') || '#ffffff').trim();
-            const rupiah = (v) => 'Rp ' + Number(v).toLocaleString('id-ID');
-            if (window.Chart) {
-                Chart.defaults.color = (styles.getPropertyValue('--text-muted') || '#6b7280').trim();
-                Chart.defaults.borderColor = (styles.getPropertyValue('--border') || '#e6e9f2').trim();
-            }
-
-            const donutEl = document.getElementById('donutChart');
-            if (donutEl) {
-                new Chart(donutEl, {
-                    type: 'doughnut',
-                    data: {
-                        labels: <?= json_encode(array_keys($donut), JSON_UNESCAPED_UNICODE) ?>,
-                        datasets: [{
-                            data: <?= json_encode(array_map(fn($d) => round($d['total'], 2), array_values($donut))) ?>,
-                            backgroundColor: <?= json_encode(array_map(fn($d) => $d['warna'], array_values($donut))) ?>,
-                            borderColor: surface,
-                            borderWidth: 2
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '66%',
-                        plugins: {
-                            legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } },
-                            tooltip: { callbacks: { label: (c) => c.label + ': ' + rupiah(c.parsed) } }
-                        }
-                    }
-                });
-            }
-
-            const trenEl = document.getElementById('trenChart');
-            if (trenEl) {
-                new Chart(trenEl, {
-                    type: 'line',
-                    data: {
-                        labels: <?= json_encode($tren_label, JSON_UNESCAPED_UNICODE) ?>,
-                        datasets: [{
-                            label: 'Saldo',
-                            data: <?= json_encode(array_map(fn($v) => round($v, 2), $tren_nilai)) ?>,
-                            borderColor: accent,
-                            backgroundColor: accent + '22',
-                            fill: true,
-                            tension: 0.35,
-                            borderWidth: 2,
-                            pointRadius: 3,
-                            pointBackgroundColor: accent
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: { callbacks: { label: (c) => rupiah(c.parsed.y) } }
-                        },
-                        scales: {
-                            y: { ticks: { callback: (v) => rupiah(v) } }
-                        }
-                    }
-                });
-            }
-        })();
     </script>
     <?php require __DIR__ . '/partial_mobilenav.php'; ?>
 </body>

@@ -1,4 +1,5 @@
-<div class="scan-struk" data-scan-struk>
+<?php $scan_mulai_manual = $scan_mulai_manual ?? false; ?>
+<div class="scan-struk" data-scan-struk<?= $scan_mulai_manual ? ' data-start-mode="manual"' : '' ?>>
     <div class="scan-struk-heading"><i class="fas fa-receipt" aria-hidden="true"></i> Catat dari struk</div>
     <p>Ambil foto, periksa total, lalu simpan.</p>
     <div class="scan-struk-actions">
@@ -39,5 +40,5 @@
     <noscript>Aktifkan JavaScript untuk scan struk. Transaksi tetap bisa diisi manual.</noscript>
 </div>
 <div class="transaction-mode-actions">
-    <button type="button" class="transaction-mode-link" data-transaction-photo hidden><i class="fas fa-camera" aria-hidden="true"></i> Kembali ke Foto Struk</button>
+    <button type="button" class="transaction-mode-link" data-transaction-photo hidden><i class="fas fa-camera" aria-hidden="true"></i> <?= $scan_mulai_manual ? 'Scan struk' : 'Kembali ke Foto Struk' ?></button>
 </div>

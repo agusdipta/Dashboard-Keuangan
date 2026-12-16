@@ -105,6 +105,10 @@ async function main() {
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false })
   await cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/` })
   await until(() => !!window.ReceiptParser && document.readyState === "complete", "Halaman belum siap")
+  // Kartu "Catat cepat" di Beranda dibuka sebagai form; sheet HP tetap mulai dari foto
+  assert.equal(await evaluate(() => document.querySelector('.transaction-form').dataset.transactionMode), 'manual')
+  assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'photo')
+  await evaluate(() => document.querySelector('.transaction-form [data-transaction-photo]').click())
   assert.equal(await evaluate(() => Array.from(document.querySelectorAll('form')).filter((form) => form.querySelector('[data-scan-struk]')).every((form) =>
     form.dataset.transactionMode === 'photo' && form.querySelector('[data-transaction-fields]').hidden && form.querySelector('[data-transaction-fields]').disabled)), true)
   assert.equal(await evaluate(() => document.querySelector('.transaction-form').dispatchEvent(new Event('submit', { cancelable: true }))), false)
@@ -121,7 +125,7 @@ async function main() {
     document.querySelector('.transaction-form').jumlah.value = ''
     document.querySelector('[data-transaction-photo]').click()
   })
-  console.log('PASS: awal mode foto, input manual bisa dipakai, draf terjaga, dan mode foto tidak bisa dikirim')
+  console.log('PASS: Beranda mulai mode form, sheet mulai mode foto, input manual bisa dipakai, draf terjaga, dan mode foto tidak bisa dikirim')
   await evaluate(() => {
     window.mockText = "SUBTOTAL 70.000\nPPN 5.000\nGR4ND T0TA1 75.000,00\nTUNAI 100.000\nKEMBALI 25.000"
     window.Tesseract = {
