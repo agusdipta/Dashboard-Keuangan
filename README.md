@@ -66,13 +66,16 @@ dan saldo sendiri yang terpisah.
 - Hasil awal tetap dapat menjadi saran bila pembacaan lanjutan terhenti.
   Batal Scan membatalkan penerapan hasil yang sedang diproses. Semua jumlah bisa
   diedit; transaksi hanya tersimpan setelah **Simpan Transaksi** ditekan.
-  Saldo dashboard mengikuti saldo awal + pemasukan - pengeluaran bulan berjalan.
+  Saldo di Beranda = saldo awal + semua pemasukan - semua pengeluaran sampai hari ini.
 
 **Laporan**
-- Filter periode, **Ringkasan Keuangan** (Saldo Awal, Pemasukan, Pengeluaran,
-  Arus Kas Bersih, Saldo Akhir).
-- Grafik lingkaran perbandingan pemasukan vs pengeluaran.
-- **Pengeluaran per Kategori** sebagai daftar peringkat (nominal + bar proporsi + persen).
+- Panah bulan dan pemilih periode (bulan ini, bulan lalu, 3 bulan, setahun, atau tanggal sendiri).
+- Grafik total pengeluaran berjalan dibanding periode sebelumnya. Sorot atau geser untuk
+  melihat angka sampai tanggal tertentu. Periode yang masih berjalan dibandingkan sampai
+  tanggal yang sama saja.
+- **Uangnya ke mana**: pengeluaran per kategori. Di layar lebar ada kolom periode sebelumnya
+  dan selisihnya. Klik kategori atau tanggal untuk melihat transaksinya.
+- **Kuitansi**: saldo awal, masuk, keluar, dan saldo akhir beserta terbilangnya.
 
 **Ekspor PDF / Cetak** (`generate_pdf_html.php`)
 - Memakai **"Simpan sebagai PDF" bawaan browser** (teks tajam, bisa dicari, ukuran kecil,
@@ -81,12 +84,13 @@ dan saldo sendiri yang terpisah.
 - Isi: kop resmi, ringkasan, rincian per kategori, dan daftar transaksi lengkap
   dengan kolom **Saldo Berjalan**.
 
-**Pengaturan**
-- Atur **Saldo Awal** (per pengguna).
-- **Kelola Kategori**: tambah/hapus, pilih ikon (Font Awesome) & warna.
-- **Tema**: Terang / Gelap / Ikuti Sistem (di HP juga lewat tombol 🌙/☀️ di Laporan dan Atur).
-- **Backup Database** (khusus admin) — file `.sql` disimpan di luar folder web.
-- **Kelola User** (khusus admin).
+**Atur**
+- **Kategori**: tambah dengan memilih ikon & warna, hapus (bisa di-**Urungkan**, termasuk
+  sambungan transaksinya).
+- **Saldo awal** (per pengguna), boleh minus.
+- **Tampilan**: Terang / Gelap / Ikut perangkat.
+- **Anggota** (khusus admin): setujui, tolak, nonaktifkan, aktifkan.
+- **Backup data** (khusus admin): unduh file `.sql`.
 
 **Tampilan**
 - Responsif; di ponsel tampil bilah navigasi bawah: **Beranda · Transaksi · ➕ · Laporan · Atur**.
@@ -122,14 +126,16 @@ dan saldo sendiri yang terpisah.
 | `login.php` · `register.php` · `logout.php` | Halaman publik autentikasi |
 | `index.php` | Dashboard |
 | `transaksi.php` | Daftar transaksi lengkap (filter, pilih-banyak, pagination) |
-| `laporan.php` | Laporan analitik + grafik |
-| `pengaturan.php` | Saldo awal, kategori, tema, backup, kelola user |
+| `laporan.php` · `laporan.js` | Laporan per periode, pembanding, dan rincian kategori/hari |
+| `pengaturan.php` · `pengaturan.js` | Atur: kategori, saldo awal, tampilan, anggota, backup |
 | `edit.php` | Ubah satu transaksi |
 | `tambah.php` · `hapus.php` | Pemroses aksi (POST) tambah / hapus transaksi |
 | `generate_pdf_html.php` | Halaman laporan untuk dicetak / disimpan PDF |
 | `partial_mobilenav.php` | Komponen bilah navigasi bawah + *bottom sheet* "Catat transaksi" |
 | `partial_sidebar.php` | Navigasi samping untuk layar lebar |
-| `partial_grafik.php` · `beranda.js` | Grafik pengeluaran dan interaksi Beranda |
+| `partial_grafik.php` · `grafik.js` | Grafik pengeluaran dan penunjuk tanggalnya (Beranda & Laporan) |
+| `partial_periode.php` | Pemilih periode (Transaksi & Laporan) |
+| `beranda.js` | Interaksi Beranda |
 | `transaksi.js` | Filter tanpa muat ulang, panel ubah, dan mode pilih di Transaksi |
 | `partial_scan_struk.php` | Kontrol foto/pilih gambar dan hasil scan di form tambah |
 | `receipt-parser.js` · `scan-struk.js` | Ekstraksi total rupiah dan alur OCR di browser |
@@ -161,7 +167,7 @@ menunggu persetujuan admin.
 ## 👥 Menambah pengguna lain
 
 1. Pengguna baru membuka `register.php` dan mendaftar → statusnya **menunggu persetujuan**.
-2. **Admin** masuk → **Pengaturan → Kelola User** → klik **Setujui**.
+2. **Admin** masuk → **Atur → Anggota** → klik **Setujui** (di HP langsung dari menu Atur).
 3. Pengguna itu kini bisa masuk dan mulai mencatat keuangannya sendiri.
 
 ---
@@ -184,7 +190,7 @@ menunggu persetujuan admin.
 
 ## ⚙️ Catatan
 
-- **Backup database** (Pengaturan → admin) mengunduh data semua user sebagai
+- **Backup data** (Atur → khusus admin) mengunduh data semua user sebagai
   SQL PostgreSQL. Pulihkan ke database kosong yang telah diberi skema; sesi dan
   token login tidak disertakan.
 - **Tema** disimpan di `localStorage` peramban (per perangkat), bukan di server.

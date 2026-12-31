@@ -1,8 +1,7 @@
-// Beranda: penunjuk grafik, saring riwayat, samarkan saldo, pintasan catat, dan jatuhkan foto struk.
+// Beranda: saring riwayat, samarkan saldo, pintasan catat, dan jatuhkan foto struk.
 // Semuanya tambahan di atas HTML dari server; tanpa skrip ini halaman tetap bisa dipakai.
 document.addEventListener("DOMContentLoaded", () => {
   const $ = (id) => document.getElementById(id)
-  const rupiah = (n) => "Rp\u00a0" + Math.round(n).toLocaleString("id-ID")
 
   /* ---------- Riwayat: disaring lewat grafik, kategori, atau kolom cari ---------- */
   const riwayat = $("riwayat")
@@ -51,66 +50,10 @@ document.addEventListener("DOMContentLoaded", () => {
   cari.addEventListener("input", terapkan)
   terapkan()
 
-  /* ---------- Grafik: sorot atau geser untuk melihat angka per tanggal ---------- */
-  document.querySelectorAll("[data-grafik]").forEach((el) => {
-    const d = JSON.parse(el.dataset.grafik)
-    const pilih = el.querySelector("[data-grafik-pilih]")
-    const tip = el.querySelector("[data-grafik-tip]")
-    const tegak = el.querySelector("[data-grafik-tegak]")
-    const titik = { ini: el.querySelector("[data-grafik-ini]"), lalu: el.querySelector("[data-grafik-lalu]") }
-    const taruh = (t, hari, nilai) => {
-      t.hidden = nilai === undefined
-      if (t.hidden) return
-      t.style.left = ((hari - 1) / (d.panjang - 1)) * 100 + "%"
-      t.style.top = 100 - (nilai / d.atas) * 100 + "%"
-    }
-    const isi = (hari) => {
-      const ini = d.ini[hari - 1]
-      // Bulan lalu bisa lebih pendek: setelah hari terakhirnya, totalnya tetap
-      const lalu = d.lalu.length ? d.lalu[Math.min(hari, d.lalu.length) - 1] : undefined
-      const baris = [`${hari} ${d.namaIni}`]
-      if (ini === undefined) baris.push("Belum terjadi")
-      else baris.push(`Total ${rupiah(ini)}`)
-      if (lalu !== undefined) baris.push(`${d.namaLalu} ${rupiah(lalu)}`)
-      if (ini !== undefined) baris.push(`Hari itu ${rupiah(ini - (d.ini[hari - 2] || 0))}`)
-      return { ini, lalu, baris }
-    }
-    const tunjuk = (hari) => {
-      const { ini, lalu, baris } = isi(hari)
-      const x = ((hari - 1) / (d.panjang - 1)) * 100
-      taruh(titik.ini, hari, ini)
-      taruh(titik.lalu, hari, lalu)
-      tegak.hidden = tip.hidden = false
-      tegak.style.left = tip.style.left = x + "%"
-      tip.classList.toggle("kiri", x > 55)
-      tip.replaceChildren(...baris.map((teks, i) => {
-        const p = document.createElement(i ? "span" : "b")
-        p.textContent = teks
-        return p
-      }))
-    }
-    const lepas = () => {
-      tegak.hidden = tip.hidden = titik.lalu.hidden = true
-      taruh(titik.ini, d.ini.length, d.ini.at(-1))
-    }
-    const umumkan = () => pilih.setAttribute("aria-valuetext", isi(Number(pilih.value)).baris.join(", "))
-
-    pilih.hidden = false
-    umumkan()
-    pilih.addEventListener("pointermove", (e) => {
-      const k = pilih.getBoundingClientRect()
-      const hari = Math.round(((e.clientX - k.left) / k.width) * (d.panjang - 1)) + 1
-      tunjuk(Math.min(d.panjang, Math.max(1, hari)))
-    })
-    pilih.addEventListener("pointerleave", lepas)
-    pilih.addEventListener("blur", lepas)
-    pilih.addEventListener("input", () => {
-      const hari = Number(pilih.value)
-      umumkan()
-      tunjuk(hari)
-      Object.assign(saring, { hari, kategori: null, nama: `${hari} ${d.namaIni}` })
-      terapkan()
-    })
+  /* ---------- Grafik (grafik.js): tanggal yang dipilih menyaring riwayat ---------- */
+  document.addEventListener("grafik:pilih", ({ detail: { hari, teks } }) => {
+    Object.assign(saring, { hari, kategori: null, nama: teks })
+    terapkan()
   })
 
   /* ---------- Samarkan saldo (diingat di perangkat ini) ---------- */

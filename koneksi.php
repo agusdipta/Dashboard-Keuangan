@@ -240,7 +240,7 @@ function tombol_akun(): string
 }
 
 /** Pesan flash: cap "Tercatat", bilah "Urungkan" setelah hapus, atau notifikasi biasa. */
-function tampilkan_flash(?array $flash, string $kembali): string
+function tampilkan_flash(?array $flash, string $kembali, string $urungkan = 'hapus.php'): string
 {
     if (!$flash) {
         return '';
@@ -250,7 +250,7 @@ function tampilkan_flash(?array $flash, string $kembali): string
         return '<div class="app-flash tercatat" role="status"><span class="tercatat-cap">Tercatat</span><p>' . $pesan . '</p></div>';
     }
     if ($flash['tipe'] === 'urung') {
-        return '<form action="hapus.php" method="post" class="app-flash urung" role="status">' . csrf_field()
+        return '<form action="' . $urungkan . '" method="post" class="app-flash urung" role="status">' . csrf_field()
             . '<input type="hidden" name="aksi" value="urungkan">'
             . '<input type="hidden" name="kembali" value="' . e($kembali) . '">'
             . '<span>' . $pesan . '</span><button type="submit">Urungkan</button></form>';
@@ -273,7 +273,7 @@ function url_kembali(mixed $raw): string
     }
     parse_str($bagian['query'] ?? '', $param);
     $param = array_filter(
-        array_intersect_key($param, array_flip(['tanggal_mulai', 'tanggal_akhir', 'q', 'jenis', 'urut', 'arah', 'hal'])),
+        array_intersect_key($param, array_flip(['tanggal_mulai', 'tanggal_akhir', 'q', 'jenis', 'urut', 'arah', 'hal', 'kategori', 'hari'])),
         fn($v) => is_string($v) && $v !== ''
     );
     return $halaman . ($param ? '?' . http_build_query($param) : '');
@@ -338,23 +338,6 @@ function saldo_sebelum(PDO $koneksi, int $user_id, string $tanggal): float
     return saldo_awal_user($koneksi, $user_id) + $net;
 }
 
-/** Badge tipe transaksi (pemasukan / pengeluaran). */
-function badge_tipe(string $tipe): string
-{
-    $bg = $tipe === 'pemasukan' ? 'bg-success' : 'bg-danger';
-    return "<span class='badge $bg'>" . ucfirst($tipe) . "</span>";
-}
-
-/** Chip kategori berwarna; tampilkan "-" bila transaksi tanpa kategori. */
-function chip_kategori(?string $nama, ?string $ikon, ?string $warna): string
-{
-    if (!$nama) {
-        return "<span class='text-muted'>-</span>";
-    }
-    return "<span class='kategori-chip' style='--kat:" . e($warna ?: '#6c757d') . "'>"
-        . "<i class='fas " . e($ikon ?: 'fa-tag') . "'></i> " . e($nama) . "</span>";
-}
-
 /* ================================================================== *
  *  Tanggal & rupiah
  * ================================================================== */
@@ -365,6 +348,68 @@ const NAMA_HARI  = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabt
 function rupiah(float $n): string
 {
     return "Rp\u{00A0}" . number_format($n, 0, ',', '.'); // spasi tak-putus: "Rp" tidak terpisah dari angkanya
+}
+
+/** "Rp 698.000 lebih banyak dari November"; laporan.js menulis kalimat yang sama saat grafik disorot. */
+function teks_banding(float $beda, string $acuan): string
+{
+    return round($beda) == 0.0
+        ? "Sama dengan $acuan"
+        : rupiah(abs($beda)) . ($beda > 0 ? ' lebih banyak' : ' lebih sedikit') . " dari $acuan";
+}
+
+/** "Des" dari sebuah timestamp. */
+function bulan_pendek(int $ts): string
+{
+    return mb_substr(NAMA_BULAN[(int) date('n', $ts)], 0, 3);
+}
+
+/** Tanggal Y-m-d yang benar-benar ada; tahunnya dibatasi supaya salah ketik tidak menjadi rentang ribuan tahun. */
+function tanggal_sah(mixed $isi): bool
+{
+    $d = is_string($isi) ? DateTime::createFromFormat('!Y-m-d', $isi) : false;
+    return $d && $d->format('Y-m-d') === $isi && $isi >= '1990-01-01' && $isi <= '2100-12-31';
+}
+
+/** Periode dari ?tanggal_mulai=&tanggal_akhir= sebagai [mulai, akhir]; bawaannya bulan ini. */
+function baca_periode(): array
+{
+    $baca = fn(string $nama, string $bawaan): string => tanggal_sah($_GET[$nama] ?? null) ? $_GET[$nama] : $bawaan;
+    $periode = [$baca('tanggal_mulai', date('Y-m-01')), $baca('tanggal_akhir', date('Y-m-t'))];
+    sort($periode);
+    return $periode;
+}
+
+/** Jumlah bulan kalender penuh dalam periode (1 = tepat satu bulan); 0 bila tidak pas awal/akhir bulan. */
+function bulan_penuh(string $mulai, string $akhir): int
+{
+    [$a, $b] = [strtotime($mulai), strtotime($akhir)];
+    if (date('j', $a) !== '1' || date('j', $b) !== date('t', $b)) {
+        return 0;
+    }
+    return ((int) date('Y', $b) - (int) date('Y', $a)) * 12 + (int) date('n', $b) - (int) date('n', $a) + 1;
+}
+
+/** "Desember", "1–15 November", "Okt – Des", "2025"; tahun ditulis bila bukan tahun ini atau diminta. */
+function nama_periode(string $mulai, string $akhir, bool $dengan_tahun = false): string
+{
+    [$a, $b] = [strtotime($mulai), strtotime($akhir)];
+    [$tahun_a, $tahun_b] = [date('Y', $a), date('Y', $b)];
+    $tahun = $dengan_tahun || $tahun_a !== $tahun_b || $tahun_b !== date('Y') ? " $tahun_b" : '';
+    $bulan = bulan_penuh($mulai, $akhir);
+    $nama_b = NAMA_BULAN[(int) date('n', $b)];
+
+    if ($bulan === 1) {
+        return $nama_b . $tahun;
+    }
+    if ($bulan === 12 && $tahun_a === $tahun_b) {
+        return $tahun_b;
+    }
+    if (date('Y-m', $a) === date('Y-m', $b)) {
+        return ($mulai === $akhir ? '' : date('j', $a) . '–') . date('j', $b) . ' ' . $nama_b . $tahun;
+    }
+    $sisi = fn(int $ts): string => ($bulan ? '' : date('j', $ts) . ' ') . bulan_pendek($ts);
+    return $sisi($a) . ($tahun_a !== $tahun_b ? " $tahun_a" : '') . ' – ' . $sisi($b) . $tahun;
 }
 
 /** Nominal yang ikut disamarkan saat tombol mata di Beranda ditekan. */

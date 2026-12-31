@@ -86,6 +86,41 @@ try:
     assert rows('urut=jumlah&arah=naik') == ['Smoke edited', 'Smoke salary']
     assert rows('urut=jumlah&arah=turun') == ['Smoke salary', 'Smoke edited']
     assert len(rows('urut=id;drop&arah=x&hal=999')) == 2
+    # Laporan: rincian kategori & hari, pembanding periode sebelumnya, masukan aneh tidak merusak halaman
+    text = lambda html: re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html)).replace('\xa0', ' ')
+    first = datetime.date.today().replace(day=1)
+    last_month = (first - datetime.timedelta(days=1)).replace(day=1).isoformat()
+    cat_id = re.search(r'name="kategori_id" value="(\d+)" aria-label="Hapus Smoke Category"', request('pengaturan.php'))[1]
+    request('tambah.php', dict(csrf=token, tanggal=last_month, keterangan='Smoke old', jumlah='30000', tipe='pengeluaran', kategori_id=cat_id))
+    request('edit.php', dict(csrf=token, id=txid, tanggal=today, keterangan='Smoke edited', jumlah='80000', tipe='pengeluaran', kategori_id=cat_id))
+    page = text(request('laporan.php'))
+    assert 'Rp 50.000 lebih banyak dari' in page and '+ 50.000' in page and '80.000' in page, page
+    detail = lambda query: re.findall(r'class="tx-title">([^<]*)<', request('laporan.php?' + query))
+    assert detail('kategori=' + cat_id) == detail('hari=' + today) == detail('') == ['Smoke edited']
+    assert detail('kategori=tanpa') == ['Smoke edited'] and detail('hari=2026-02-31') == ['Smoke edited']
+    request('laporan.php?tanggal_mulai=2100-12-31&tanggal_akhir=1990-01-01&kategori[]=1&hari[]=x')
+    # Atur: setiap bagian terbuka, saldo minus tersimpan, angka di luar batas ditolak
+    for part in ['kategori', 'saldo', 'anggota', 'tampilan', 'backup', 'ngawur']:
+        assert 'class="atur-menu"' in request('pengaturan.php?bagian=' + part), part
+    saldo = lambda **data: text(request('pengaturan.php', dict(csrf=token, update_saldo='', **data)))
+    assert '\u2212 Rp 5.000' in saldo(saldo_awal='5000', minus='1')
+    assert 'harus berupa angka' in saldo(saldo_awal='99999999999999') and 'harus berupa angka' in saldo(saldo_awal='abc')
+    assert 'Saldo awal disimpan' in saldo(saldo_awal='12500')
+    assert 'paling panjang 60' in request('pengaturan.php', dict(cat, nama='x' * 61))
+    # Hapus kategori: transaksinya tetap ada tanpa kategori, dan urungkan menyambungkannya lagi
+    page = request('pengaturan.php', dict(csrf=token, hapus_kategori='1', kategori_id=cat_id))
+    assert 'Smoke Category dihapus, 2 transaksi jadi tanpa kategori' in page and 'value="urungkan"' in page
+    assert rows('jenis=tanpa&q=edited') == ['Smoke edited']
+    assert 'Smoke Category dikembalikan' in request('pengaturan.php', dict(csrf=token, aksi='urungkan'))
+    assert rows('jenis=tanpa&q=edited') == [] and rows('q=smoke+category') == ['Smoke edited']
+    assert 'Tidak ada yang bisa dikembalikan' in request('pengaturan.php', dict(csrf=token, aksi='urungkan'))
+    # Kategori bernama sama sudah dibuat lagi: transaksinya pindah ke yang baru
+    request('pengaturan.php', dict(csrf=token, hapus_kategori='1', kategori_id=cat_id))
+    request('pengaturan.php', cat)
+    request('pengaturan.php', dict(csrf=token, aksi='urungkan'))
+    page = request('pengaturan.php')
+    assert page.count('aria-label="Hapus Smoke Category"') == 1 and rows('q=smoke+category') == ['Smoke edited']
+    cat_id = re.search(r'name="kategori_id" value="(\d+)" aria-label="Hapus Smoke Category"', page)[1]
     backup = request('pengaturan.php', dict(csrf=token, backup_db=''))
     assert 'INSERT INTO transaksi' in backup and 'Smoke edited' in backup and 'app_session' not in backup
     # A pending user must be approved and cannot modify another user's data.
@@ -109,8 +144,12 @@ try:
     request('edit.php?id=' + txid, expected=404)
     request('hapus.php', {'csrf': user_token, 'ids[]': [txid]})
     request('hapus.php', {'csrf': user_token, 'aksi': 'urungkan'})
+    assert 'sudah tidak ada' in request('pengaturan.php', dict(csrf=user_token, hapus_kategori='1', kategori_id=cat_id))
+    page = request('laporan.php?kategori=' + cat_id) + request('pengaturan.php?bagian=anggota')
+    assert 'Smoke Category' not in page and 'Smoke Admin' not in page
+    assert 'INSERT INTO' not in request('pengaturan.php', dict(csrf=user_token, backup_db=''))
     client = admin_client
-    assert 'Smoke edited' in request('transaksi.php')
+    assert 'Smoke edited' in request('transaksi.php') and 'Smoke Category' in request('pengaturan.php')
     # Hapus, urungkan (id tetap sama), lalu hapus lagi; user lain tidak bisa mengurungkan
     page = request('hapus.php', {'csrf': token, 'ids[]': [txid]})
     assert 'Smoke edited dihapus.' in page and 'value="urungkan"' in page
@@ -135,7 +174,7 @@ try:
     assert 'Smoke edited' not in request('transaksi.php')
     request('logout.php')
     assert 'Masuk' in request('index.php', instance=1)
-    print('PASS: PostgreSQL registration, login across instances, CSRF, saldo, categories, CRUD, search, sort, undo delete, safe redirects, reports, backup, approval, user isolation, logout, private routes')
+    print('PASS: PostgreSQL registration, login across instances, CSRF, saldo, categories, CRUD, search, sort, undo delete, category undo, report drill-down, settings sections, safe redirects, reports, backup, approval, user isolation, logout, private routes')
 finally:
     for server in servers:
         server.terminate()

@@ -34,6 +34,36 @@ function kunciLatar(kunci) {
   }
 }
 
+/**
+ * Tukar bagian [data-muat] halaman ini dengan isinya di url, tanpa memuat ulang.
+ * riwayat: "pushState" | "replaceState" | undefined; nama: hanya bagian tertentu.
+ * Hasilnya true bila isi sudah tertukar. Galat apa pun membuka url seperti tautan biasa.
+ */
+let permintaanMuat = null
+async function tukarBagian(url, riwayat, nama) {
+  if (permintaanMuat) permintaanMuat.abort()
+  const ini = (permintaanMuat = new AbortController())
+  const halaman = document.querySelector("main")
+  halaman.setAttribute("aria-busy", "true")
+  try {
+    const respons = await fetch(url, { signal: ini.signal })
+    const dok = new DOMParser().parseFromString(await respons.text(), "text/html")
+    const bagian = Array.from(document.querySelectorAll("[data-muat]"))
+      .filter((lama) => !nama || nama.includes(lama.dataset.muat))
+      .map((lama) => [lama, dok.querySelector(`[data-muat="${lama.dataset.muat}"]`)])
+    // Sesi habis atau galat server: biarkan browser membuka halamannya apa adanya
+    if (!respons.ok || bagian.some(([, baru]) => !baru)) throw new Error("Jawaban tidak dikenali")
+    bagian.forEach(([lama, baru]) => lama.replaceWith(baru))
+    if (riwayat) history[riwayat](null, "", url)
+    halaman.removeAttribute("aria-busy")
+    document.dispatchEvent(new Event("isi-baru"))
+    return true
+  } catch (e) {
+    if (e.name !== "AbortError") location.href = url
+    return false
+  }
+}
+
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", () => {
   // Auto pemisah ribuan pada input .js-rupiah (ketik 600000 -> tampil 600.000).
   // Saat form dikirim, nilainya dikembalikan ke angka polos (600000).
@@ -100,8 +130,24 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
     inp.addEventListener("input", tulis)
     tulis()
   })
-  document.querySelectorAll("[data-terbilang]").forEach((el) => {
+  const tulisTerbilang = () => document.querySelectorAll("[data-terbilang]").forEach((el) => {
     el.textContent = kata(el.dataset.terbilang)
+  })
+  document.addEventListener("isi-baru", tulisTerbilang)
+  tulisTerbilang()
+
+  // Pemilih periode: tutup saat klik di luar atau Escape
+  const periodeTerbuka = () => document.querySelector(".periode-pilih[open]")
+  document.addEventListener("click", (e) => {
+    const buka = periodeTerbuka()
+    if (buka && (!buka.contains(e.target) || e.target === buka)) buka.open = false
+  })
+  document.addEventListener("keydown", (e) => {
+    const buka = e.key === "Escape" && periodeTerbuka()
+    if (!buka) return
+    e.stopImmediatePropagation() // Escape ini hanya untuk pemilih periode, bukan panel di belakangnya
+    buka.open = false
+    buka.firstElementChild.focus()
   })
 
   // "Hari ini" / "Kemarin" / "14 Des" untuk tombol tanggal di samping Simpan

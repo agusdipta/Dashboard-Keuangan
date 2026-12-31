@@ -4,15 +4,7 @@ $AKTIF = 'transaksi';
 
 /* ---- Filter: periode, jenis, kata cari, urutan ---- */
 $ambil = fn(string $nama): string => is_string($_GET[$nama] ?? null) ? trim($_GET[$nama]) : '';
-$tanggal = function (string $nama, string $bawaan) use ($ambil): string {
-    $d = DateTime::createFromFormat('!Y-m-d', $ambil($nama));
-    return $d && $d->format('Y-m-d') === $ambil($nama) ? $ambil($nama) : $bawaan;
-};
-$tanggal_mulai = $tanggal('tanggal_mulai', date('Y-m-01'));
-$tanggal_akhir = $tanggal('tanggal_akhir', date('Y-m-t'));
-if ($tanggal_mulai > $tanggal_akhir) {
-    [$tanggal_mulai, $tanggal_akhir] = [$tanggal_akhir, $tanggal_mulai];
-}
+[$tanggal_mulai, $tanggal_akhir] = baca_periode();
 
 $q = mb_substr($ambil('q'), 0, 100, 'UTF-8');
 $jenis = in_array($ambil('jenis'), ['keluar', 'masuk', 'tanpa'], true) ? $ambil('jenis') : '';
@@ -86,30 +78,6 @@ $stmt->closeCursor();
 $kembali = $url(['hal' => $hal > 1 ? $hal : '']);
 $flash   = get_flash();
 
-/* ---- Teks periode + bulan sebelum / sesudah ---- */
-$awal  = strtotime($tanggal_mulai);
-$akhir = strtotime($tanggal_akhir);
-$sebulan = $tanggal_mulai === date('Y-m-01', $awal) && $tanggal_akhir === date('Y-m-t', $awal);
-$nama_bulan = fn(int $ts): string => NAMA_BULAN[(int) date('n', $ts)] . ' ' . date('Y', $ts);
-$bulan_pendek = fn(int $ts): string => mb_substr(NAMA_BULAN[(int) date('n', $ts)], 0, 3);
-$tgl_pendek = fn(int $ts, bool $tahun): string => date('j', $ts) . ' ' . $bulan_pendek($ts) . ($tahun ? date(' Y', $ts) : '');
-$teks_periode = $sebulan
-    ? $nama_bulan($awal)
-    : $tgl_pendek($awal, date('Y', $awal) !== date('Y', $akhir)) . ' – ' . $tgl_pendek($akhir, true);
-$geser = function (string $ke) use ($awal, $url): string {
-    $ts = strtotime("first day of $ke month", $awal);
-    return $url(['tanggal_mulai' => date('Y-m-01', $ts), 'tanggal_akhir' => date('Y-m-t', $ts)]);
-};
-$bisa_maju = $sebulan && $tanggal_akhir < date('Y-m-t');
-
-$bulan_lalu = strtotime('first day of -1 month');
-$dua_lalu = strtotime('first day of -2 month');
-$preset = [
-    ['Bulan ini', $nama_bulan(time()), date('Y-m-01'), date('Y-m-t')],
-    ['Bulan lalu', $nama_bulan($bulan_lalu), date('Y-m-01', $bulan_lalu), date('Y-m-t', $bulan_lalu)],
-    ['3 bulan terakhir', $bulan_pendek($dua_lalu) . ' – ' . $bulan_pendek(time()) . date(' Y'), date('Y-m-01', $dua_lalu), date('Y-m-t')],
-    ['Tahun ini', date('Y'), date('Y-01-01'), date('Y-12-31')],
-];
 $saringan = ['' => 'Semua', 'keluar' => 'Keluar', 'masuk' => 'Masuk'];
 if ($periode_hitung['tanpa'] || $jenis === 'tanpa') {
     $saringan['tanpa'] = 'Tanpa kategori ' . $periode_hitung['tanpa'];
@@ -141,43 +109,12 @@ $bawa = function (array $nama) use ($filter): void {
 
         <main class="content transaksi" data-panel="kosong">
             <?php /* data-muat: bagian yang ditukar transaksi.js saat filter berubah, tanpa memuat ulang halaman */ ?>
-            <header class="content-header kepala">
+            <header class="content-header kepala kepala-periode">
                 <h1>Transaksi</h1>
                 <button type="button" class="tombol-kepala" id="pilihMulai" hidden>Pilih</button>
                 <div class="periode" data-muat="periode">
-                    <div class="periode-bar">
-                        <?php if ($sebulan): ?>
-                            <a class="tombol-ikon" href="<?= e($geser('-1')) ?>" aria-label="Bulan sebelumnya" data-tukar><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
-                        <?php endif; ?>
-                        <details class="periode-pilih">
-                            <summary><span><?= e($teks_periode) ?></span> <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-                            <div class="periode-isi">
-                                <h2 class="judul-bagian">Pilih periode</h2>
-                                <ul>
-                                    <?php foreach ($preset as [$nama, $ket, $a, $b]): $ini = $a === $tanggal_mulai && $b === $tanggal_akhir; ?>
-                                        <li><a href="<?= e($url(['tanggal_mulai' => $a, 'tanggal_akhir' => $b])) ?>" data-tukar<?= $ini ? ' aria-current="true"' : '' ?>><span><?= $nama ?></span><small><?= e($ket) ?></small><i class="fas fa-check" aria-hidden="true"></i></a></li>
-                                    <?php endforeach; ?>
-                                </ul>
-                                <form action="transaksi.php" method="get" class="periode-form">
-                                    <?php $bawa(['q', 'jenis', 'urut', 'arah']); ?>
-                                    <label for="tm">Dari <input type="date" class="form-control" id="tm" name="tanggal_mulai" value="<?= e($tanggal_mulai) ?>" required></label>
-                                    <label for="ta">Sampai <input type="date" class="form-control" id="ta" name="tanggal_akhir" value="<?= e($tanggal_akhir) ?>" required></label>
-                                    <button type="submit" class="btn btn-primary">Terapkan</button>
-                                </form>
-                            </div>
-                        </details>
-                        <?php if ($bisa_maju): ?>
-                            <a class="tombol-ikon" href="<?= e($geser('+1')) ?>" aria-label="Bulan berikutnya" data-tukar><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
-                        <?php elseif ($sebulan): ?>
-                            <span class="tombol-ikon mati" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
-                        <?php endif; ?>
-                    </div>
+                    <?php $periode_bawa = array_diff_key($filter, ['tanggal_mulai' => 1, 'tanggal_akhir' => 1]); require __DIR__ . '/partial_periode.php'; ?>
                     <p class="saldo-split"><span>Keluar <b><?= rupiah((float) $agg['keluar']) ?></b></span> <span>Masuk <b><?= rupiah((float) $agg['masuk']) ?></b></span></p>
-                    <form id="pdfForm" action="generate_pdf_html.php" method="post" target="_blank" hidden>
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="tanggal_mulai" value="<?= e($tanggal_mulai) ?>">
-                        <input type="hidden" name="tanggal_akhir" value="<?= e($tanggal_akhir) ?>">
-                    </form>
                 </div>
                 <button type="submit" form="pdfForm" class="btn btn-lembut ekspor"><i class="fas fa-file-pdf" aria-hidden="true"></i> <span>Ekspor PDF</span></button>
                 <div class="kepala-pilih" role="group" aria-label="Mode pilih" hidden>

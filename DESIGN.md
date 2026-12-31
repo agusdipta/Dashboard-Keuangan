@@ -198,12 +198,12 @@ Teal for structure, magenta for committing, green for incoming money, and nothin
 - **Meterai Magenta** (meterai): the Simpan button, the + and Catat buttons, the Tercatat stamp, and the keyboard focus outline (2.5px). Hover darkens to **Deep Meterai**.
 
 ### Tertiary
-- **Income Green** (income-green): income amounts (signed "+"), the Pemasukan toggle when it is active, the income bar in Laporan, and success alerts.
+- **Income Green** (income-green): income amounts (signed "+"), the Pemasukan toggle in the transaction form when it is active, and success alerts.
 - **Danger Red** (danger-red) on **Danger Wash** (danger-wash): destructive actions (filled red on hover), error alerts and scan errors. It never marks an expense.
 
 ### Neutral
 - **Sheet White** (surface): the page itself, and fields that sit inside a panel.
-- **Panel** (panel): the Catat cepat panel, the detail panel and cards.
+- **Panel** (panel): the Catat cepat panel, the detail panel, Kuitansi, Kategori baru and cards. On phone it is also the ground of the Atur menu.
 - **Tinted Sheet** (surface-tint): fields that sit directly on the sheet, and row hover.
 - **Garis** (garis) and **Garis Soft** (garis-soft): the table header rule, hairlines between rows, and bar tracks.
 - **Comparison** (comparison): last month's dashed chart line.
@@ -242,14 +242,18 @@ Teal for structure, magenta for committing, green for incoming money, and nothin
 **Desktop.** A fixed 232px sidebar on the shell, beside a white sheet with a 32px radius on its left corners. Content is capped at 1320px.
 - **Beranda:** two columns, `minmax(0, 1fr)` and `clamp(336px, 29vw, 420px)`, 28px apart. Left: balance with the month bar, the spending chart, then "Uangnya ke mana" beside "Riwayat". Right: the Catat cepat panel.
 - **Transaksi:** the table and a 364px detail panel that sticks while the table scrolls. The panel is empty, editing or selecting, never two at once.
+- **Laporan:** the total, chart and category table, beside a 340px column that sticks: Kuitansi above the detail panel. The largest category is open by default; a row or a day in the chart replaces it.
+- **Atur:** a 250px menu, the open section, and for Kategori a third 340px panel, Kategori baru.
 
-**1230px and below.** The detail panel leaves the grid. Editing opens it as a drawer from the right over a scrim, and selecting shows it as a small floating panel in the bottom-right corner.
+**1230px and below.** The side panel leaves the grid. Editing, a report detail and Kategori baru open it as a drawer from the right over a scrim, and selecting shows it as a small floating panel in the bottom-right corner. Kuitansi moves below the table.
 
-**992px and below.** The sidebar becomes a 76px icon rail and Laporan drops to one column.
+**992px and below.** The sidebar becomes a 76px icon rail.
 
 **Phone (768px and below).** The sidebar goes. Each page opens with a teal band (safe-area aware), and the white sheet rises over it with 28px corners. A five-slot tab bar replaces navigation.
 - **Beranda** leaves out the chart, categories, search and PDF export. Catat cepat has no panel around it; its toggle sits beside the heading. Until an amount is entered it shows "Sering kamu catat" and the history stays in view. After that, description, category and Simpan appear, and categories become one sideways-scrolling row.
 - **Transaksi** groups rows by day instead of using columns. Editing and the period picker open as bottom sheets. "Pilih" turns the page into selection mode, where the header counts and a bar with Hapus replaces the tab bar.
+- **Laporan** drops the comparison columns: each category is two lines, name and amount over a share bar and percent. Its detail opens as a bottom sheet.
+- **Atur** opens on a menu of grouped white cards. Approving a member and choosing the theme happen right there; every other section is its own page with a back arrow.
 
 Rhythm: 14px between form fields, 20px panel padding, 7 to 10px gaps inside chip and button groups, 12px between a row's icon, text and amount. Every tap target is at least 44px.
 
@@ -284,13 +288,22 @@ A grid of four 42px medallions per row with the name below (three when names no 
 After a save, Catat cepat opens with "Tercatat" in a 2.5px meterai frame, rotated −4°, landing with a 0.5s press. Beside it, the entry is repeated as "keterangan, Rp X, hari ini." It stays until the next page load, and so do error alerts.
 
 ### Undo Bar
-Deleting happens at once, without a confirm dialog. A teal bar then says "<keterangan> dihapus." with **Urungkan**, which restores the last deletion of the session. It does not fade out on its own.
+Deleting a transaction or a category happens at once, without a confirm dialog. A teal bar then says what was deleted, with **Urungkan**, which restores the last deletion of the session. It does not fade out on its own. Only rejecting or deactivating a member asks first, because it affects someone else.
 
 ### Transaction Row
 Medallion, description over category, and a right-aligned amount in weight 600: "+" in green for income, "−" in ink for expenses. On phone the day header carries the day's total when it has more than one row. In the desktop table, category and date have their own columns, headers sort, and a checkbox leads each row. In phone selection mode, a chosen row's medallion turns into a teal check.
 
 ### Spending Chart
-A step line of cumulative spending this month over last month's dashed line, with one shared axis and a legend. Hover, tap or the arrow keys move a marker with both values. It is drawn on the server as SVG and needs no chart library.
+A step line of cumulative spending in this period over the previous period's dashed line, with one shared axis and a legend. Hover, drag or the arrow keys move a marker with both values; a clicked day stays marked until something else is pressed. In Laporan the headline figure follows the marker, so on phone no tooltip covers the lines. It is drawn on the server as SVG and needs no chart library.
+
+### Category Table
+One row per category: medallion, name, two bars (this period in the category's colour, the previous one thinner in Comparison), both amounts and the signed difference in ink. The open row sits on Teal Wash. A difference is never red or green: spending more is not an error.
+
+### Segmented Choice
+A 52px field with 4px of padding around equal parts; the chosen part is filled with `--fill`. Used for Pengeluaran / Pemasukan and for the theme. Three options at most.
+
+### Icon and Colour Picker
+Radios drawn as a 6-column grid of 46px icon tiles and a 5-column grid of 32px colour dots. The chosen icon is filled with `--fill`, the chosen colour gets a ring of its own. A medallion beside the name previews the result.
 
 ### Navigation
 - **Sidebar:** 46px links in shell mist. The active link is white on a 15% white wash. Every page except Beranda also has a magenta Catat button.

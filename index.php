@@ -103,15 +103,15 @@ $grafik = [
     'nama_ini'  => NAMA_BULAN[$bulan_ini],
     'nama_lalu' => NAMA_BULAN[$bulan_lalu],
     'panjang'   => max((int) date('t'), $panjang_lalu),
+    'mulai'     => date('Y-m-01'),
+    'hari'      => (int) date('t'),
 ];
 $ada_grafik = $keluar_ini > 0 || end($grafik['lalu']) > 0;
 
 // Dibandingkan sampai tanggal yang sama, supaya awal bulan tidak selalu terlihat hemat
 if (end($grafik['lalu']) > 0) {
     $beda = $grafik['ini'][$hari_ini] - $grafik['lalu'][min($hari_ini, $panjang_lalu)];
-    $banding = $beda == 0.0
-        ? 'Sama dengan tanggal yang sama di ' . $grafik['nama_lalu'] . '.'
-        : rupiah(abs($beda)) . ($beda > 0 ? ' lebih banyak' : ' lebih sedikit') . ' dari tanggal yang sama di ' . $grafik['nama_lalu'] . '.';
+    $banding = teks_banding($beda, 'tanggal yang sama di ' . $grafik['nama_lalu']) . '.';
 } else {
     $banding = 'Belum ada pengeluaran ' . $grafik['nama_lalu'] . ' untuk dibandingkan.';
 }
@@ -291,6 +291,7 @@ $flash = get_flash();
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="script.js?v=<?= filemtime(__DIR__ . '/script.js') ?>"></script>
+    <script src="grafik.js?v=<?= filemtime(__DIR__ . '/grafik.js') ?>" defer></script>
     <script src="beranda.js?v=<?= filemtime(__DIR__ . '/beranda.js') ?>" defer></script>
     <?php require __DIR__ . '/partial_mobilenav.php'; ?>
 </body>

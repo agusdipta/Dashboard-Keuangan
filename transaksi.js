@@ -77,27 +77,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* ---------- Tukar isi halaman saat filter berubah ---------- */
-  let permintaan
   const muat = async (url, riwayat) => {
-    if (permintaan) permintaan.abort()
-    permintaan = new AbortController()
-    halaman.setAttribute("aria-busy", "true")
-    try {
-      const respons = await fetch(url, { signal: permintaan.signal })
-      const dok = new DOMParser().parseFromString(await respons.text(), "text/html")
-      const bagian = Array.from(document.querySelectorAll("[data-muat]"), (lama) => [lama, dok.querySelector(`[data-muat="${lama.dataset.muat}"]`)])
-      // Sesi habis atau galat server: biarkan browser membuka halamannya apa adanya
-      if (!respons.ok || bagian.some(([, baru]) => !baru)) throw new Error("Jawaban tidak dikenali")
-      bagian.forEach(([lama, baru]) => lama.replaceWith(baru))
-      if (riwayat) history[riwayat](null, "", url)
-      const kembali = "transaksi.php" + new URL(url, location.href).search
-      formUbah.elements.kembali.value = formHapusSatu.elements.kembali.value = kembali
-      if (!halaman.querySelector(`.tx-item[data-id="${idUbah}"]`)) idUbah = null
-      halaman.removeAttribute("aria-busy")
-      gambar()
-    } catch (e) {
-      if (e.name !== "AbortError") location.href = url
-    }
+    if (!await tukarBagian(url, riwayat)) return
+    const kembali = "transaksi.php" + new URL(url, location.href).search
+    formUbah.elements.kembali.value = formHapusSatu.elements.kembali.value = kembali
+    if (!halaman.querySelector(`.tx-item[data-id="${idUbah}"]`)) idUbah = null
+    gambar()
   }
 
   const cari = $("cariTransaksi")
@@ -169,18 +154,9 @@ document.addEventListener("DOMContentLoaded", () => {
   $("ubahTutup").addEventListener("click", tutupUbah)
   $("panelTirai").addEventListener("click", tutupUbah)
 
-  // Pemilih periode: tutup saat klik di luar atau Escape
-  document.addEventListener("click", (e) => {
-    const buka = halaman.querySelector(".periode-pilih[open]")
-    if (buka && (!buka.contains(e.target) || e.target === buka)) buka.open = false
-  })
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return
-    const buka = halaman.querySelector(".periode-pilih[open]")
-    if (buka) {
-      buka.open = false
-      buka.firstElementChild.focus()
-    } else if (halaman.dataset.panel === "pilih") {
+    if (halaman.dataset.panel === "pilih") {
       bersihkanPilihan()
     } else if (idUbah) {
       tutupUbah()
