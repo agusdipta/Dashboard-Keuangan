@@ -196,7 +196,7 @@
       form.dataset.transactionMode = mode
       form.querySelector("[data-transaction-title]").textContent = mode === "review" ? "Periksa transaksi" : "Input Manual"
       reviewNote.hidden = mode !== "review"
-      if (focus) field("keterangan").focus()
+      if (focus) field("jumlah").focus()
     }
 
     function applyTotal(amount, suggested = false, evidence = "") {
@@ -251,15 +251,13 @@
     photoButton.addEventListener("click", () => {
       if (!currentRun) setMode("photo")
     })
-    // Kartu "Catat cepat" di Beranda dibuka langsung sebagai form (data-start-mode="manual").
-    const startMode = panel.dataset.startMode === "manual" ? "manual" : "photo"
     form.addEventListener("transaction:open", () => {
       if (!currentRun) {
-        setMode(startMode)
+        setMode("manual")
         form.scrollTop = 0
       }
     })
-    setMode(startMode)
+    setMode("manual")
 
     async function scan(file) {
       if (!file) return
