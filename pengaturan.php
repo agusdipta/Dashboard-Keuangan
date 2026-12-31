@@ -171,21 +171,11 @@ $jml_pending = count(array_filter($daftar_user, fn($u) => $u['status'] === 'pend
 </head>
 <body>
     <div class="app-container">
-        <nav class="sidebar">
-            <div class="sidebar-header">
-                <h3><i class="fas fa-wallet"></i> <span>FinTrack</span></h3>
-            </div>
-            <ul class="sidebar-menu">
-                <li><a href="index.php"><i class="fas fa-home"></i> <span>Beranda</span></a></li>
-                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> <span>Transaksi</span></a></li>
-                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> <span>Laporan</span></a></li>
-                <li class="active"><a href="pengaturan.php"><i class="fas fa-cog"></i> <span>Pengaturan</span></a></li>
-            </ul>
-        </nav>
+        <?php require __DIR__ . '/partial_sidebar.php'; ?>
 
         <main class="content">
             <header class="content-header">
-                <?= topbar_user($USER) ?>
+                <?= tombol_akun() ?>
                 <h1>Pengaturan</h1>
             </header>
 
@@ -391,7 +381,7 @@ $jml_pending = count(array_filter($daftar_user, fn($u) => $u['status'] === 'pend
                             <h2>Tema Aplikasi</h2>
                         </div>
                         <div class="card-body">
-                            <p class="form-text mb-3">Bisa juga diganti cepat lewat tombol <i class="fas fa-moon"></i> di pojok kanan atas.</p>
+                            <p class="form-text mb-3">Pilihan ini berlaku di perangkat yang sedang kamu pakai.</p>
                             <div class="d-flex gap-3 flex-wrap">
                                 <div class="theme-option" data-theme="light">
                                     <div class="theme-preview" style="background: linear-gradient(90deg, #14525c 0 28%, #f3f6f4 28%); border: 1px solid #9ec1c3;"></div>

@@ -21,6 +21,19 @@ function terbilangRupiah(nilai) {
 
 if (typeof module !== "undefined" && module.exports) module.exports = { terbilangRupiah }
 
+/** Bekukan halaman di belakang lembar/laci, lalu kembalikan ke posisi semula. */
+function kunciLatar(kunci) {
+  if (kunci === document.body.classList.contains("sheet-lock")) return
+  if (kunci) document.body.style.top = -window.scrollY + "px"
+  const posisi = -parseInt(document.body.style.top || "0", 10)
+  document.body.classList.toggle("sheet-lock", kunci)
+  document.documentElement.classList.toggle("sheet-lock", kunci)
+  if (!kunci) {
+    document.body.style.top = ""
+    window.scrollTo(0, posisi)
+  }
+}
+
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", () => {
   // Auto pemisah ribuan pada input .js-rupiah (ketik 600000 -> tampil 600.000).
   // Saat form dikirim, nilainya dikembalikan ke angka polos (600000).
@@ -103,15 +116,33 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
   }
 
   // Form transaksi: tombol jenis + chip kategori/tanggal mengisi <select>/<input> asli.
-  // Listener saring kategori (inline di halaman) terpasang lebih dulu, jadi opsi sudah diperbarui saat sync().
   document.querySelectorAll("[data-transaction-fields]").forEach((fs) => {
-    const { tipe, kategori_id: kat, tanggal: tgl } = fs.form.elements
+    const { tipe, jumlah, kategori_id: kat, tanggal: tgl } = fs.form.elements
     const toggle = fs.querySelector("[data-tipe-toggle]")
     const katChips = fs.querySelector("[data-kategori-chips]")
     const tglTeks = fs.querySelector("[data-tanggal-teks]")
+    const nol = fs.querySelector("[data-tambah-nol]")
+    const semuaKategori = Array.from(kat.options).slice(1)
     const pilih = (el, value) => {
       el.value = value
       el.dispatchEvent(new Event("change", { bubbles: true }))
+    }
+
+    // Pilihan kategori mengikuti jenis transaksi
+    const saringKategori = () => {
+      const sebelumnya = kat.value
+      kat.replaceChildren(kat.options[0], ...semuaKategori.filter((o) => o.dataset.tipe === tipe.value))
+      kat.value = sebelumnya
+      if (kat.selectedIndex < 0) kat.value = ""
+    }
+
+    // Di Beranda HP chip kategori berupa satu baris yang digeser: bawa pilihan ke tengah
+    const geserKePilihan = () => {
+      const c = katChips.querySelector('[aria-pressed="true"]')
+      if (!c) return
+      const kotak = katChips.getBoundingClientRect()
+      const chip = c.getBoundingClientRect()
+      katChips.scrollLeft += chip.left + chip.width / 2 - kotak.left - kotak.width / 2
     }
 
     const sync = () => {
@@ -125,6 +156,7 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
       })
       katChips.querySelector("[data-kategori-empty]").hidden = ada
       tglTeks.lastElementChild.textContent = labelTanggal(tgl.value)
+      geserKePilihan()
     }
 
     toggle.addEventListener("click", (e) => {
@@ -145,14 +177,38 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
         }
       })
     }
-    tipe.addEventListener("change", sync)
+    // Tanda "kosong" menukar tombol Struk <-> 000 dan membuka isian lanjutan di Beranda HP
+    const tandaiKosong = () => {
+      const kosong = String(!jumlah.value.trim())
+      if (kosong === fs.dataset.kosong) return
+      fs.dataset.kosong = kosong
+      geserKePilihan()
+    }
+    jumlah.addEventListener("input", tandaiKosong)
+    nol.addEventListener("pointerdown", (e) => e.preventDefault()) // jangan tutup keyboard HP
+    nol.addEventListener("click", () => {
+      const digits = jumlah.value.replace(/\D/g, "")
+      if (digits && digits.length <= 9) {
+        jumlah.value = digits + "000"
+        jumlah.setSelectionRange(jumlah.value.length, jumlah.value.length)
+        jumlah.dispatchEvent(new Event("input", { bubbles: true }))
+      }
+      jumlah.focus()
+    })
+
+    tipe.addEventListener("change", () => {
+      saringKategori()
+      sync()
+    })
     kat.addEventListener("change", sync)
     tgl.addEventListener("input", sync)
     tgl.addEventListener("change", sync)
 
     fs.classList.add("is-enhanced")
-    toggle.hidden = katChips.hidden = tglTeks.hidden = false
+    toggle.hidden = katChips.hidden = tglTeks.hidden = nol.hidden = false
+    saringKategori()
     sync()
+    tandaiKosong()
   })
 
   // Notifikasi sukses hilang otomatis. Cap "Tercatat" dan pesan galat tetap tampil:
@@ -210,47 +266,5 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
   // Ikuti tema OS selama pengguna belum memilih manual
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
     if (!temaTersimpan()) setTema(e.matches ? "dark" : "light", false)
-  })
-
-  // Hapus massal: checkbox per baris + tombol "Hapus Terpilih"
-  document.querySelectorAll(".form-hapus-massal").forEach((form) => {
-    const all = form.querySelector(".cb-all")
-    const btn = form.querySelector('button[type="submit"]')
-    const count = form.querySelector(".cb-count")
-    const items = () => Array.from(form.querySelectorAll(".cb-item"))
-
-    const refresh = () => {
-      const dipilih = items().filter((c) => c.checked)
-      if (count) count.textContent = dipilih.length
-      if (btn) btn.disabled = dipilih.length === 0
-      if (all) {
-        all.checked = dipilih.length > 0 && dipilih.length === items().length
-        all.indeterminate = dipilih.length > 0 && dipilih.length < items().length
-      }
-    }
-
-    if (all) {
-      all.addEventListener("change", () => {
-        items().forEach((c) => {
-          c.checked = all.checked
-        })
-        refresh()
-      })
-    }
-
-    form.addEventListener("change", (e) => {
-      if (e.target.classList.contains("cb-item")) refresh()
-    })
-
-    form.addEventListener("submit", (e) => {
-      const n = items().filter((c) => c.checked).length
-      if (n === 0) {
-        e.preventDefault()
-        return
-      }
-      if (!confirm(`Hapus ${n} transaksi terpilih?`)) e.preventDefault()
-    })
-
-    refresh()
   })
 })

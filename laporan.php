@@ -84,21 +84,11 @@ $flash = get_flash();
 </head>
 <body>
     <div class="app-container">
-        <nav class="sidebar">
-            <div class="sidebar-header">
-                <h3><i class="fas fa-wallet"></i> <span>FinTrack</span></h3>
-            </div>
-            <ul class="sidebar-menu">
-                <li><a href="index.php"><i class="fas fa-home"></i> <span>Beranda</span></a></li>
-                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> <span>Transaksi</span></a></li>
-                <li class="active"><a href="laporan.php"><i class="fas fa-chart-line"></i> <span>Laporan</span></a></li>
-                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> <span>Pengaturan</span></a></li>
-            </ul>
-        </nav>
+        <?php require __DIR__ . '/partial_sidebar.php'; ?>
 
         <main class="content">
             <header class="content-header">
-                <?= topbar_user($USER) ?>
+                <?= tombol_akun() ?>
                 <h1>Laporan</h1>
             </header>
 
@@ -112,7 +102,7 @@ $flash = get_flash();
             <div class="card">
                 <div class="card-header">
                     <h2>Periode</h2>
-                    <a class="lihat-semua" href="<?= e("transaksi.php?tanggal_mulai=$tanggal_mulai&tanggal_akhir=$tanggal_akhir") ?>">Lihat transaksinya <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                    <a class="tautan" href="<?= e("transaksi.php?tanggal_mulai=$tanggal_mulai&tanggal_akhir=$tanggal_akhir") ?>">Lihat transaksinya <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </div>
                 <div class="card-body">
                     <form action="laporan.php" method="get" class="filter-form">

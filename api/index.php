@@ -6,7 +6,8 @@ $pages = ['index.php', 'login.php', 'register.php', 'logout.php', 'transaksi.php
     'tambah.php', 'edit.php', 'hapus.php', 'laporan.php', 'pengaturan.php', 'generate_pdf_html.php'];
 $assets = ['styles.css' => 'text/css', 'script.js' => 'text/javascript',
     'scan-struk.js' => 'text/javascript', 'receipt-parser.js' => 'text/javascript',
-    'receipt-crop.js' => 'text/javascript'];
+    'receipt-crop.js' => 'text/javascript', 'beranda.js' => 'text/javascript',
+    'transaksi.js' => 'text/javascript'];
 $file = $path === '/' ? 'index.php' : substr($path ?: '', 1);
 if (isset($assets[$file])) {
     header('Content-Type: ' . $assets[$file] . '; charset=utf-8');

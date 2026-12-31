@@ -1,10 +1,7 @@
 <?php
 require __DIR__ . '/auth.php';
 
-$kembali = $_REQUEST['kembali'] ?? 'index.php';
-if (!in_array($kembali, ['index.php', 'laporan.php', 'transaksi.php'], true)) {
-    $kembali = 'index.php';
-}
+$kembali = url_kembali($_REQUEST['kembali'] ?? '');
 
 $errors = [];
 
@@ -122,21 +119,11 @@ $daftar_kategori = ambil_kategori($koneksi, $UID);
 </head>
 <body>
     <div class="app-container">
-        <nav class="sidebar">
-            <div class="sidebar-header">
-                <h3><i class="fas fa-wallet"></i> <span>FinTrack</span></h3>
-            </div>
-            <ul class="sidebar-menu">
-                <li><a href="index.php"><i class="fas fa-home"></i> <span>Beranda</span></a></li>
-                <li><a href="transaksi.php"><i class="fas fa-receipt"></i> <span>Transaksi</span></a></li>
-                <li><a href="laporan.php"><i class="fas fa-chart-line"></i> <span>Laporan</span></a></li>
-                <li><a href="pengaturan.php"><i class="fas fa-cog"></i> <span>Pengaturan</span></a></li>
-            </ul>
-        </nav>
+        <?php require __DIR__ . '/partial_sidebar.php'; ?>
 
         <main class="content">
             <header class="content-header">
-                <?= topbar_user($USER) ?>
+                <?= tombol_akun() ?>
                 <h1>Ubah transaksi</h1>
             </header>
 

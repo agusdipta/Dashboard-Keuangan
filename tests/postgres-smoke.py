@@ -76,6 +76,16 @@ try:
     for path in ['index.php', 'transaksi.php', 'laporan.php', 'generate_pdf_html.php']:
         page = request(path, {'csrf': token} if path == 'generate_pdf_html.php' else None, instance=1)
         assert 'Smoke edited' in page or path == 'laporan.php', path
+    # Pencarian, saringan, dan urutan di Transaksi
+    request('tambah.php', dict(csrf=token, tanggal=today, keterangan='Smoke salary', jumlah='9000000', tipe='pemasukan', kategori_id=''))
+    rows = lambda query: re.findall(r'class="tx-title">([^<]*)<', request('transaksi.php?' + query))
+    assert rows('q=EDITED') == ['Smoke edited'], rows('q=EDITED')
+    assert rows('q=100%25') == [] and rows('q=%27') == []
+    assert rows('jenis=masuk') == ['Smoke salary'] and rows('jenis=keluar') == ['Smoke edited']
+    assert rows('jenis=masuk&q=edited') == []
+    assert rows('urut=jumlah&arah=naik') == ['Smoke edited', 'Smoke salary']
+    assert rows('urut=jumlah&arah=turun') == ['Smoke salary', 'Smoke edited']
+    assert len(rows('urut=id;drop&arah=x&hal=999')) == 2
     backup = request('pengaturan.php', dict(csrf=token, backup_db=''))
     assert 'INSERT INTO transaksi' in backup and 'Smoke edited' in backup and 'app_session' not in backup
     # A pending user must be approved and cannot modify another user's data.
@@ -98,13 +108,34 @@ try:
     assert 'Smoke edited' not in request('transaksi.php')
     request('edit.php?id=' + txid, expected=404)
     request('hapus.php', {'csrf': user_token, 'ids[]': [txid]})
+    request('hapus.php', {'csrf': user_token, 'aksi': 'urungkan'})
     client = admin_client
     assert 'Smoke edited' in request('transaksi.php')
+    # Hapus, urungkan (id tetap sama), lalu hapus lagi; user lain tidak bisa mengurungkan
+    page = request('hapus.php', {'csrf': token, 'ids[]': [txid]})
+    assert 'Smoke edited dihapus.' in page and 'value="urungkan"' in page
+    assert rows('') == ['Smoke salary']
+    client = user_client
+    request('hapus.php', {'csrf': user_token, 'aksi': 'urungkan'})
+    client = admin_client
+    assert rows('') == ['Smoke salary']
+    assert '1 transaksi dikembalikan.' in request('hapus.php', {'csrf': token, 'aksi': 'urungkan'})
+    assert 'value="' + txid + '"' in request('edit.php?id=' + txid) and len(rows('')) == 2
+    assert 'Tidak ada yang bisa dikembalikan.' in request('hapus.php', {'csrf': token, 'aksi': 'urungkan'})
+    # "kembali" membawa filter, tetapi tidak pernah ke luar aplikasi
+    for back, path in [('transaksi.php?q=smoke&jenis=masuk', '/transaksi.php?'), ('https://example.com/', '/index.php'),
+                       ('//example.com/transaksi.php', '/index.php'), ('transaksi.php\r\nX-Bad: 1', '/index.php')]:
+        response = client.open(f'http://127.0.0.1:{ports[0]}/hapus.php',
+                               urllib.parse.urlencode({'csrf': token, 'kembali': back}).encode(), timeout=15)
+        target = urllib.parse.urlsplit(response.url)
+        assert target.netloc == f'127.0.0.1:{ports[0]}' and response.url.split(target.netloc)[1].startswith(path), (back, response.url)
+        assert '?' not in path or 'q=smoke' in target.query, response.url
+        response.read()
     request('hapus.php', {'csrf': token, 'ids[]': [txid]})
     assert 'Smoke edited' not in request('transaksi.php')
     request('logout.php')
     assert 'Masuk' in request('index.php', instance=1)
-    print('PASS: PostgreSQL registration, login across instances, CSRF, saldo, categories, CRUD, reports, backup, approval, user isolation, logout, private routes')
+    print('PASS: PostgreSQL registration, login across instances, CSRF, saldo, categories, CRUD, search, sort, undo delete, safe redirects, reports, backup, approval, user isolation, logout, private routes')
 finally:
     for server in servers:
         server.terminate()
