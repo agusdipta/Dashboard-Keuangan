@@ -1,5 +1,5 @@
-<?php $scan_mulai_manual = $scan_mulai_manual ?? false; ?>
-<div class="scan-struk" data-scan-struk<?= $scan_mulai_manual ? ' data-start-mode="manual"' : '' ?>>
+<?php /* Panel foto struk; form selalu dibuka sebagai isian, tombol "Struk" di kotak Rp menukarnya ke panel ini. */ ?>
+<div class="scan-struk" data-scan-struk hidden>
     <div class="scan-struk-heading"><i class="fas fa-receipt" aria-hidden="true"></i> Catat dari struk</div>
     <p>Ambil foto, periksa total, lalu simpan.</p>
     <div class="scan-struk-actions">
@@ -7,7 +7,7 @@
             <button type="button" class="btn btn-primary scan-struk-entry-button" data-scan-camera>
                 <i class="fas fa-camera" aria-hidden="true"></i> Foto Struk
             </button>
-            <button type="button" class="btn btn-primary scan-struk-entry-button" data-transaction-manual hidden>
+            <button type="button" class="btn btn-lembut scan-struk-entry-button" data-transaction-manual hidden>
                 <i class="fas fa-pen" aria-hidden="true"></i> Input Manual
             </button>
         </div>
@@ -38,7 +38,4 @@
         <pre data-scan-text></pre>
     </details>
     <noscript>Aktifkan JavaScript untuk scan struk. Transaksi tetap bisa diisi manual.</noscript>
-</div>
-<div class="transaction-mode-actions">
-    <button type="button" class="transaction-mode-link" data-transaction-photo hidden><i class="fas fa-camera" aria-hidden="true"></i> <?= $scan_mulai_manual ? 'Scan struk' : 'Kembali ke Foto Struk' ?></button>
 </div>

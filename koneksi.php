@@ -219,33 +219,64 @@ function seed_kategori_untuk_user(PDO $koneksi, int $user_id): void
     $stmt->closeCursor();
 }
 
-/**
- * Baris atas header: chip [inisial · nama · peran] di kiri, tombol tema +
- * Keluar (ikon) di kanan. Ditaruh di atas <h1> pada .content-header.
- */
-function topbar_user(array $user): string
+/** Huruf pertama nama, untuk avatar. */
+function inisial(string $nama): string
 {
-    $nama     = trim($user['nama_lengkap']);
-    $inisial  = mb_strtoupper(mb_substr($nama !== '' ? $nama : '?', 0, 1, 'UTF-8'), 'UTF-8');
-    $peran    = $user['peran'] === 'admin'
-        ? "<span class='user-chip-role'>admin</span>"
-        : '';
+    $nama = trim($nama);
+    return mb_strtoupper(mb_substr($nama !== '' ? $nama : '?', 0, 1, 'UTF-8'), 'UTF-8');
+}
 
+/** Tombol tema + Keluar di kepala halaman (hanya tampil di HP; layar lebar memakai sidebar). */
+function tombol_akun(): string
+{
     return '<div class="header-bar">'
-        . '<span class="user-chip">'
-        .   '<span class="user-chip-av">' . e($inisial) . '</span>'
-        .   '<span class="user-chip-name">' . e($nama) . '</span>'
-        .   $peran
-        . '</span>'
-        . '<span class="header-bar-right">'
-        .   '<button type="button" class="theme-toggle" id="themeToggle" title="Ganti tema terang / gelap" aria-label="Mode gelap">'
-        .     '<i class="fas fa-moon"></i>'
-        .   '</button>'
-        .   '<a href="logout.php" class="logout-btn" title="Keluar" aria-label="Keluar">'
-        .     '<i class="fas fa-right-from-bracket"></i>'
-        .   '</a>'
-        . '</span>'
+        . '<button type="button" class="theme-toggle" id="themeToggle" title="Ganti tema terang / gelap" aria-label="Mode gelap">'
+        .   '<i class="fas fa-moon"></i>'
+        . '</button>'
+        . '<a href="logout.php" class="logout-btn" title="Keluar" aria-label="Keluar">'
+        .   '<i class="fas fa-right-from-bracket"></i>'
+        . '</a>'
         . '</div>';
+}
+
+/** Pesan flash: cap "Tercatat", bilah "Urungkan" setelah hapus, atau notifikasi biasa. */
+function tampilkan_flash(?array $flash, string $kembali, string $urungkan = 'hapus.php'): string
+{
+    if (!$flash) {
+        return '';
+    }
+    $pesan = e($flash['pesan']);
+    if ($flash['tipe'] === 'tercatat') {
+        return '<div class="app-flash tercatat" role="status"><span class="tercatat-cap">Tercatat</span><p>' . $pesan . '</p></div>';
+    }
+    if ($flash['tipe'] === 'urung') {
+        return '<form action="' . $urungkan . '" method="post" class="app-flash urung" role="status">' . csrf_field()
+            . '<input type="hidden" name="aksi" value="urungkan">'
+            . '<input type="hidden" name="kembali" value="' . e($kembali) . '">'
+            . '<span>' . $pesan . '</span><button type="submit">Urungkan</button></form>';
+    }
+    return '<div class="alert alert-' . e($flash['tipe']) . ' app-flash" role="status"><i class="fas fa-'
+        . ($flash['tipe'] === 'success' ? 'circle-check' : 'circle-exclamation') . '" aria-hidden="true"></i> ' . $pesan . '</div>';
+}
+
+/**
+ * Halaman tujuan setelah ubah / hapus. Hanya halaman sendiri yang diterima, dan
+ * hanya filter daftar yang dikenal yang ikut dibawa (mencegah redirect ke situs lain).
+ */
+function url_kembali(mixed $raw): string
+{
+    $bagian = is_string($raw) ? parse_url($raw) : false;
+    $halaman = $bagian['path'] ?? '';
+    if (!$bagian || isset($bagian['scheme']) || isset($bagian['host'])
+        || !in_array($halaman, ['index.php', 'laporan.php', 'transaksi.php'], true)) {
+        return 'index.php';
+    }
+    parse_str($bagian['query'] ?? '', $param);
+    $param = array_filter(
+        array_intersect_key($param, array_flip(['tanggal_mulai', 'tanggal_akhir', 'q', 'jenis', 'urut', 'arah', 'hal', 'kategori', 'hari'])),
+        fn($v) => is_string($v) && $v !== ''
+    );
+    return $halaman . ($param ? '?' . http_build_query($param) : '');
 }
 
 /* ================================================================== *
@@ -307,23 +338,6 @@ function saldo_sebelum(PDO $koneksi, int $user_id, string $tanggal): float
     return saldo_awal_user($koneksi, $user_id) + $net;
 }
 
-/** Badge tipe transaksi (pemasukan / pengeluaran). */
-function badge_tipe(string $tipe): string
-{
-    $bg = $tipe === 'pemasukan' ? 'bg-success' : 'bg-danger';
-    return "<span class='badge $bg'>" . ucfirst($tipe) . "</span>";
-}
-
-/** Chip kategori berwarna; tampilkan "-" bila transaksi tanpa kategori. */
-function chip_kategori(?string $nama, ?string $ikon, ?string $warna): string
-{
-    if (!$nama) {
-        return "<span class='text-muted'>-</span>";
-    }
-    return "<span class='kategori-chip' style='--kat:" . e($warna ?: '#6c757d') . "'>"
-        . "<i class='fas " . e($ikon ?: 'fa-tag') . "'></i> " . e($nama) . "</span>";
-}
-
 /* ================================================================== *
  *  Tanggal & rupiah
  * ================================================================== */
@@ -334,6 +348,74 @@ const NAMA_HARI  = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabt
 function rupiah(float $n): string
 {
     return "Rp\u{00A0}" . number_format($n, 0, ',', '.'); // spasi tak-putus: "Rp" tidak terpisah dari angkanya
+}
+
+/** "Rp 698.000 lebih banyak dari November"; laporan.js menulis kalimat yang sama saat grafik disorot. */
+function teks_banding(float $beda, string $acuan): string
+{
+    return round($beda) == 0.0
+        ? "Sama dengan $acuan"
+        : rupiah(abs($beda)) . ($beda > 0 ? ' lebih banyak' : ' lebih sedikit') . " dari $acuan";
+}
+
+/** "Des" dari sebuah timestamp. */
+function bulan_pendek(int $ts): string
+{
+    return mb_substr(NAMA_BULAN[(int) date('n', $ts)], 0, 3);
+}
+
+/** Tanggal Y-m-d yang benar-benar ada; tahunnya dibatasi supaya salah ketik tidak menjadi rentang ribuan tahun. */
+function tanggal_sah(mixed $isi): bool
+{
+    $d = is_string($isi) ? DateTime::createFromFormat('!Y-m-d', $isi) : false;
+    return $d && $d->format('Y-m-d') === $isi && $isi >= '1990-01-01' && $isi <= '2100-12-31';
+}
+
+/** Periode dari ?tanggal_mulai=&tanggal_akhir= sebagai [mulai, akhir]; bawaannya bulan ini. */
+function baca_periode(): array
+{
+    $baca = fn(string $nama, string $bawaan): string => tanggal_sah($_GET[$nama] ?? null) ? $_GET[$nama] : $bawaan;
+    $periode = [$baca('tanggal_mulai', date('Y-m-01')), $baca('tanggal_akhir', date('Y-m-t'))];
+    sort($periode);
+    return $periode;
+}
+
+/** Jumlah bulan kalender penuh dalam periode (1 = tepat satu bulan); 0 bila tidak pas awal/akhir bulan. */
+function bulan_penuh(string $mulai, string $akhir): int
+{
+    [$a, $b] = [strtotime($mulai), strtotime($akhir)];
+    if (date('j', $a) !== '1' || date('j', $b) !== date('t', $b)) {
+        return 0;
+    }
+    return ((int) date('Y', $b) - (int) date('Y', $a)) * 12 + (int) date('n', $b) - (int) date('n', $a) + 1;
+}
+
+/** "Desember", "1–15 November", "Okt – Des", "2025"; tahun ditulis bila bukan tahun ini atau diminta. */
+function nama_periode(string $mulai, string $akhir, bool $dengan_tahun = false): string
+{
+    [$a, $b] = [strtotime($mulai), strtotime($akhir)];
+    [$tahun_a, $tahun_b] = [date('Y', $a), date('Y', $b)];
+    $tahun = $dengan_tahun || $tahun_a !== $tahun_b || $tahun_b !== date('Y') ? " $tahun_b" : '';
+    $bulan = bulan_penuh($mulai, $akhir);
+    $nama_b = NAMA_BULAN[(int) date('n', $b)];
+
+    if ($bulan === 1) {
+        return $nama_b . $tahun;
+    }
+    if ($bulan === 12 && $tahun_a === $tahun_b) {
+        return $tahun_b;
+    }
+    if (date('Y-m', $a) === date('Y-m', $b)) {
+        return ($mulai === $akhir ? '' : date('j', $a) . '–') . date('j', $b) . ' ' . $nama_b . $tahun;
+    }
+    $sisi = fn(int $ts): string => ($bulan ? '' : date('j', $ts) . ' ') . bulan_pendek($ts);
+    return $sisi($a) . ($tahun_a !== $tahun_b ? " $tahun_a" : '') . ' – ' . $sisi($b) . $tahun;
+}
+
+/** Nominal yang ikut disamarkan saat tombol mata di Beranda ditekan. */
+function rahasia(string $teks): string
+{
+    return '<span class="rahasia">' . e($teks) . '</span><span class="rahasia-tutup"><span aria-hidden="true">Rp •••••••</span><span class="visually-hidden">disembunyikan</span></span>';
 }
 
 /** "Hari ini", "Kemarin", "3 Desember", atau "3 Desember 2025" bila beda tahun. */
@@ -363,51 +445,40 @@ function kelompok_per_hari(array $rows): array
     return $hari;
 }
 
-/** Judul satu hari di daftar riwayat. */
-function judul_hari(string $tgl, float $total): string
+/** Judul satu hari di daftar riwayat; jumlahnya hanya ditulis bila isinya lebih dari satu. */
+function judul_hari(string $tgl, float $total, int $banyak = 2): string
 {
-    return '<h3 class="tx-day"><span>' . e(label_hari($tgl)) . '</span><span>'
-        . ($total >= 0 ? '+' : '−') . ' ' . rupiah(abs($total)) . '</span></h3>';
-}
-
-/** Satu baris transaksi: ikon kategori, keterangan, nominal; menuju halaman edit. */
-function tx_item(array $r, string $kembali): string
-{
-    $masuk = $r['tipe'] === 'pemasukan';
-    $warna = $r['kategori_warna'] ?: ($masuk ? 'var(--income)' : 'var(--text-muted)');
-    $ikon  = $r['kategori_ikon'] ?: ($masuk ? 'fa-arrow-down' : 'fa-tag');
-    return '<a class="tx-item" href="edit.php?id=' . (int) $r['id'] . '&amp;kembali=' . urlencode($kembali) . '">'
-        . '<span class="tx-ic" style="--kat: ' . e($warna) . '"><i class="fas ' . e($ikon) . '" aria-hidden="true"></i></span>'
-        . '<span class="tx-main"><span class="tx-title">' . e($r['keterangan']) . '</span>'
-        . '<span class="tx-sub">' . e($r['kategori_nama'] ?: 'Tanpa kategori') . '</span></span>'
-        . '<span class="tx-amt' . ($masuk ? ' in' : '') . '">' . ($masuk ? '+' : '−') . ' ' . rupiah((float) $r['jumlah']) . '</span>'
-        . '</a>';
+    $label = label_hari($tgl);
+    if (!in_array($label, ['Hari ini', 'Kemarin'], true)) {
+        $label = NAMA_HARI[(int) date('w', strtotime($tgl))] . ', ' . $label;
+    }
+    return '<h3 class="tx-day"><span>' . e($label) . '</span>'
+        . ($banyak > 1 ? '<span>' . ($total >= 0 ? '+' : '−') . ' ' . rupiah(abs($total)) . '</span>' : '') . '</h3>';
 }
 
 /**
- * Daftar transaksi per hari dengan kotak centang untuk hapus massal.
+ * Satu baris transaksi: ikon kategori, keterangan, nominal; menuju halaman edit.
+ * data-* dipakai beranda.js (saring riwayat) dan transaksi.js (panel ubah, total pilihan).
  *
- * @param array  $rows    Baris transaksi (hasil JOIN dengan kategori).
- * @param string $kembali Halaman tujuan redirect setelah edit / hapus.
+ * @param bool $kolom Sertakan kolom kategori & tanggal untuk tabel Transaksi di layar lebar.
  */
-function render_daftar_transaksi(array $rows, string $kembali): void
+function tx_item(array $r, string $kembali, bool $kolom = false): string
 {
-    if (!$rows) {
-        echo '<p class="empty-state"><i class="fas fa-receipt"></i> Tidak ada transaksi untuk periode ini.</p>';
-        return;
-    }
-    echo '<form action="hapus.php" method="post" class="form-hapus-massal">' . csrf_field()
-        . '<input type="hidden" name="kembali" value="' . e($kembali) . '">'
-        . '<div class="tx-pilih-bar">'
-        . '<label class="check-row"><input type="checkbox" class="cb-all"> Pilih semua</label>'
-        . '<button type="submit" class="btn btn-sm btn-outline-danger" disabled><i class="fas fa-trash" aria-hidden="true"></i> <span>Hapus (<span class="cb-count">0</span>)</span></button>'
-        . '</div>';
-    foreach (kelompok_per_hari($rows) as $tgl => $hari) {
-        echo judul_hari($tgl, $hari['total']);
-        foreach ($hari['rows'] as $r) {
-            echo '<div class="tx-row"><input type="checkbox" class="cb-item" name="ids[]" value="' . (int) $r['id'] . '"'
-                . ' aria-label="Pilih ' . e($r['keterangan']) . '">' . tx_item($r, $kembali) . '</div>';
-        }
-    }
-    echo '</form>';
+    $masuk    = $r['tipe'] === 'pemasukan';
+    $warna    = $r['kategori_warna'] ?: ($masuk ? 'var(--income)' : 'var(--text-muted)');
+    $ikon     = $r['kategori_ikon'] ?: ($masuk ? 'fa-arrow-down' : 'fa-tag');
+    $kategori = e($r['kategori_nama'] ?: 'Tanpa kategori');
+    $tanggal  = date('Y-m-d', strtotime($r['tanggal']));
+    $hari     = e(label_hari($tanggal));
+
+    return '<a class="tx-item" href="edit.php?id=' . (int) $r['id'] . '&amp;kembali=' . e(urlencode($kembali)) . '"'
+        . ' data-id="' . (int) $r['id'] . '" data-tipe="' . e($r['tipe']) . '"'
+        . ' data-jumlah="' . number_format((float) $r['jumlah'], 0, '', '') . '"'
+        . ' data-kategori="' . ((int) $r['kategori_id'] ?: '') . '" data-tanggal="' . $tanggal . '">'
+        . '<span class="tx-ic" style="--kat: ' . e($warna) . '"><i class="fas ' . e($ikon) . '" aria-hidden="true"></i></span>'
+        . '<span class="tx-main"><span class="tx-title">' . e($r['keterangan']) . '</span>'
+        . '<span class="tx-sub"><span class="tx-tgl">' . $hari . ', </span>' . $kategori . '</span></span>'
+        . ($kolom ? '<span class="tx-kolom-isi">' . $kategori . '</span><span class="tx-kolom-isi">' . $hari . '</span>' : '')
+        . '<span class="tx-amt' . ($masuk ? ' in' : '') . '">' . ($masuk ? '+' : '−') . ' ' . rupiah((float) $r['jumlah']) . '</span>'
+        . '</a>';
 }

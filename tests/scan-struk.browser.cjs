@@ -15,7 +15,6 @@ const browserPath = process.env.BROWSER_PATH || [
 assert.ok(browserPath, "Set BROWSER_PATH ke lokasi Chrome/Edge")
 const source = fs.readFileSync(path.join(root, "index.php"), "utf8")
 const desktopForm = source.match(/<form action="tambah.php" method="post" class="transaction-form">[\s\S]*?<\/form>/)[0]
-const categoryScript = source.match(/\/\/ Saring pilihan kategori sesuai tipe transaksi[\s\S]*?\/\/ Ekspor PDF bulan ini/)[0]
 const fixturePhp = `<?php
 function csrf_field() { return '<input type="hidden" name="csrf_token" value="test-only">'; }
 function e($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
@@ -23,13 +22,14 @@ function ambil_kategori($db, $uid) { return [
   ['id'=>1, 'tipe'=>'pemasukan', 'nama'=>'Gaji'],
   ['id'=>2, 'tipe'=>'pengeluaran', 'nama'=>'Belanja']
 ]; }
+function sering_dicatat($db, $uid) { return []; }
 $koneksi = null; $UID = 1; $daftar_kategori = ambil_kategori(null, 1);
 ?><!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="styles.css"></head><body>
 <div class="sidebar"></div><main class="content"><header class="content-header"></header>
-<div class="card add-transaction-card"><div class="card-body">${desktopForm}</div></div></main>
-<script src="script.js"></script><script>${categoryScript}\n</script>
+<section class="catat-cepat">${desktopForm}</section></main>
+<script src="script.js"></script>
 <?php require 'partial_mobilenav.php'; ?></body></html>`
 const rendered = spawnSync(process.env.PHP_PATH || "php", [], { cwd: root, input: fixturePhp, encoding: "utf8", windowsHide: true })
 assert.equal(rendered.status, 0, rendered.stderr)
@@ -105,15 +105,15 @@ async function main() {
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false })
   await cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/` })
   await until(() => !!window.ReceiptParser && document.readyState === "complete", "Halaman belum siap")
-  // Kartu "Catat cepat" di Beranda dibuka sebagai form; sheet HP tetap mulai dari foto
+  // Catat cepat di Beranda dan sheet HP sama-sama dibuka sebagai form; foto lewat tombol Struk
   assert.equal(await evaluate(() => document.querySelector('.transaction-form').dataset.transactionMode), 'manual')
-  assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'photo')
-  await evaluate(() => document.querySelector('.transaction-form [data-transaction-photo]').click())
+  assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'manual')
+  await evaluate(() => document.querySelectorAll('[data-transaction-photo]').forEach((button) => button.click()))
   assert.equal(await evaluate(() => Array.from(document.querySelectorAll('form')).filter((form) => form.querySelector('[data-scan-struk]')).every((form) =>
     form.dataset.transactionMode === 'photo' && form.querySelector('[data-transaction-fields]').hidden && form.querySelector('[data-transaction-fields]').disabled)), true)
   assert.equal(await evaluate(() => document.querySelector('.transaction-form').dispatchEvent(new Event('submit', { cancelable: true }))), false)
   await evaluate(() => document.querySelector('[data-transaction-manual]').click())
-  assert.equal(await evaluate(() => document.activeElement.id), 'keterangan')
+  assert.equal(await evaluate(() => document.activeElement.id), 'jumlah')
   assert.equal(await evaluate(() => document.querySelector('.transaction-form').jumlah.matches(':disabled')), false)
   await evaluate(() => {
     document.querySelector('.transaction-form').jumlah.value = '12.000'
@@ -125,7 +125,7 @@ async function main() {
     document.querySelector('.transaction-form').jumlah.value = ''
     document.querySelector('[data-transaction-photo]').click()
   })
-  console.log('PASS: Beranda mulai mode form, sheet mulai mode foto, input manual bisa dipakai, draf terjaga, dan mode foto tidak bisa dikirim')
+  console.log('PASS: Beranda dan sheet mulai mode form, tombol Struk membuka mode foto, input manual bisa dipakai, draf terjaga, dan mode foto tidak bisa dikirim')
   await evaluate(() => {
     window.mockText = "SUBTOTAL 70.000\nPPN 5.000\nGR4ND T0TA1 75.000,00\nTUNAI 100.000\nKEMBALI 25.000"
     window.Tesseract = {
@@ -362,7 +362,16 @@ async function main() {
     document.documentElement.setAttribute('data-theme', 'dark')
     document.getElementById('mnavFab').click()
   })
-  await until(() => document.activeElement.matches('[data-scan-camera]'), 'Mode foto HP harus fokus tombol kamera')
+  // Tanpa menunggu: iPhone hanya membuka keyboard bila fokus terjadi di dalam ketukan
+  assert.equal(await evaluate(() => document.activeElement.id), 's_jumlah', 'Tombol + harus langsung fokus ke jumlah')
+  assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'manual')
+  await evaluate(() => {
+    const jumlah = document.getElementById('s_jumlah')
+    jumlah.value = '15'
+    document.querySelector('.sheet-form [data-tambah-nol]').click()
+  })
+  assert.equal(await evaluate(() => document.getElementById('s_jumlah').value), '15.000')
+  await evaluate(() => document.querySelector('.sheet-form [data-transaction-photo]').click())
   assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'photo')
   if (process.argv.includes('--screenshot')) {
     const screenshot = await cdp('Page.captureScreenshot', { format: 'png' })
@@ -376,9 +385,10 @@ async function main() {
     document.getElementById('sheetClose').click()
     document.getElementById('mnavFab').click()
   })
-  assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'photo')
+  assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'manual')
   assert.equal(await evaluate(() => document.getElementById('s_keterangan').value), 'Draf manual')
-  console.log('PASS: Tambah Transaksi HP membuka foto, tanpa keyboard, dan menyimpan draf ketika dibuka ulang')
+  assert.equal(await evaluate(() => document.getElementById('s_jumlah').value), '15.000')
+  console.log('PASS: tombol + HP langsung fokus ke jumlah, 000 menambah nol, Struk membuka foto, dan draf tersimpan ketika dibuka ulang')
   await evaluate(async () => {
     document.documentElement.setAttribute("data-theme", "dark")
     window.mockReadings = null
