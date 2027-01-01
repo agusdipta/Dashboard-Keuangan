@@ -46,27 +46,20 @@ dan saldo sendiri yang terpisah.
 - Tombol **Struk** di kotak Rp membuka **Foto Struk**. Pilih foto baru, gambar dari galeri,
   atau **Input Manual**. Form menonjolkan jumlah, diikuti keterangan, jenis
   transaksi, tanggal, dan kategori opsional. Draf tetap ada saat berganti mode.
-- Foto JPG, PNG, atau WebP hingga 10 MB diproses di perangkat dengan Tesseract.js
-  6.0.1 (Indonesia + Inggris). Mesin dan data bahasa memerlukan internet/CDN.
-  Foto tidak dikirim atau disimpan ke server aplikasi.
-- OCR otomatis mencoba hingga empat pembacaan (gambar asli, tata letak,
-  kontras, dan area ringkasan bawah), dengan batas waktu dua menit. Tidak ada
-  tombol baca ulang atau editor potong. Gunakan foto baru atau input manual jika gagal.
-- Total atau saran langsung mengisi draf pengeluaran. Nominal yang didukung
-  hitungan independen didahulukan, lalu skor OCR. Jika ada beberapa nominal,
-  alternatif tersedia di form. Hasil ragu diberi label **Saran total**.
-- Saran hitungan memakai angka utuh dari tunai dikurangi kembalian atau subtotal
-  beserta biaya/pajak/diskon yang terbaca lengkap. Contoh Ichiban:
-  Rp300.000 dikurangi Rp51.675 menghasilkan Rp248.325, langsung mengisi jumlah.
-  Angka rusak tidak direkonstruksi dengan menebak digit.
-- Label seperti GRAND TOTAL, TOTAL BAYAR, AMOUNT DUE, dan variasi OCR diatur
-  dalam TOTAL_LABEL_GROUPS di receipt-parser.js. Spasi nominal seperti
-  42900. 00 diterima sebagai Rp42.900. Fixture MINISO/Ichiban menguji teks OCR,
-  bukan menjamin ketepatan seluruh karakter pada foto asli.
-- Hasil awal tetap dapat menjadi saran bila pembacaan lanjutan terhenti.
-  Batal Scan membatalkan penerapan hasil yang sedang diproses. Semua jumlah bisa
-  diedit; transaksi hanya tersimpan setelah **Simpan Transaksi** ditekan.
-  Saldo di Beranda = saldo awal + semua pemasukan - semua pengeluaran sampai hari ini.
+- Foto JPG, PNG, atau WebP hingga 10 MB dibaca **di perangkat** dengan PaddleOCR (PP-OCRv6 tiny).
+  Foto tidak dikirim atau disimpan ke server.
+- Scan pertama mengunduh mesin baca sekitar 4 MB: dua model dari folder `ocr/` dan ONNX Runtime Web
+  dari jsDelivr. Setelah itu berkasnya diambil dari simpanan peramban. Perlu peramban yang
+  mendukung WebAssembly SIMD (iPhone: iOS 16.4 ke atas).
+- Foto yang miring, rebah, atau terbalik diluruskan sendiri.
+- Total langsung mengisi draf pengeluaran. Hasil yang ragu diberi label **Saran total** beserta
+  alasannya, misalnya "CASH Rp 300.000 - Change Rp 51.675 = Rp 248.325", dan nominal lain bisa dipilih di form.
+- Total yang salah baca satu angka hanya dibetulkan bila struk itu sendiri membuktikannya, misalnya
+  lewat tunai dikurangi kembalian atau subtotal ditambah pajak dan biaya.
+- Label seperti GRAND TOTAL, TOTAL BAYAR, dan AMOUNT DUE diatur dalam `LABELS` di `receipt-parser.js`.
+- Scan berhenti sendiri bila tidak ada kemajuan selama satu menit, dan bisa dibatalkan kapan saja.
+  Semua isian bisa diubah; transaksi hanya tersimpan setelah **Simpan** ditekan.
+- Saldo di Beranda = saldo awal + semua pemasukan - semua pengeluaran sampai hari ini.
 
 **Laporan**
 - Panah bulan dan pemilih periode (bulan ini, bulan lalu, 3 bulan, setahun, atau tanggal sendiri).
@@ -138,7 +131,9 @@ dan saldo sendiri yang terpisah.
 | `beranda.js` | Interaksi Beranda |
 | `transaksi.js` | Filter tanpa muat ulang, panel ubah, dan mode pilih di Transaksi |
 | `partial_scan_struk.php` | Kontrol foto/pilih gambar dan hasil scan di form tambah |
-| `receipt-parser.js` · `scan-struk.js` | Ekstraksi total rupiah dan alur OCR di browser |
+| `scan-struk.js` · `scan-worker.js` | Alur scan di form · mesin baca struk (Web Worker) |
+| `receipt-parser.js` | Mencari total dari baris hasil baca |
+| `ocr/` | Model pembaca struk beserta asal dan lisensinya |
 | partial_transaction_fields.php | Form manual dan hasil scan bersama untuk desktop/HP |
 | `styles.css` · `script.js` | Gaya & skrip antarmuka |
 | `db_keuangan.sql` | Dump skema + sedikit data contoh (untuk impor manual) |
@@ -195,10 +190,11 @@ menunggu persetujuan admin.
   token login tidak disertakan.
 - **Tema** disimpan di `localStorage` peramban (per perangkat), bukan di server.
 - Aset CDN (Bootstrap/Font Awesome) butuh internet pada pemuatan pertama.
-- Uji aturan total struk: `node --test tests/receipt-parser.test.js` (Node hanya
-  diperlukan untuk pengujian, bukan untuk menjalankan aplikasi).
+- Uji aturan total dan mesin baca struk: `node --test tests/receipt-parser.test.js tests/scan-worker.test.js`
+  (Node hanya diperlukan untuk pengujian, bukan untuk menjalankan aplikasi). Contoh struk baru cukup
+  ditambahkan ke `tests/fixtures/struk-indonesia.txt`.
 - Uji alur scan di browser: `node tests/scan-struk.browser.cjs`; tambahkan `--ocr`
-  untuk membaca gambar struk sintetis dengan OCR/CDN asli. Memerlukan Node 22+,
+  untuk membaca gambar struk sintetis dengan mesin baca asli (butuh internet). Memerlukan Node 22+,
   PHP, dan Chrome/Edge (atur `BROWSER_PATH` bila tidak terdeteksi). Pengujian
   memakai server lokal dan form sementara, tanpa membaca/menulis database aplikasi.
 - Kredensial database dibaca dari environment `DATABASE_URL`. Jangan commit `.env`.

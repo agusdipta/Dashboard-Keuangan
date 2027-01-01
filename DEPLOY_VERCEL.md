@@ -36,7 +36,8 @@ branch/database Neon terpisah jika preview perlu data sendiri.
 
 - Daftar/login, tambah/edit/hapus transaksi, filter laporan, dan cetak PDF.
 - Refresh beberapa kali untuk memeriksa sesi login.
-- Uji scan struk, dark mode, dan unduhan backup di Pengaturan.
+- Uji scan struk, dark mode, dan unduhan backup di Pengaturan. Scan memerlukan
+  `/ocr/PP-OCRv6_tiny_det.onnx` dan `/ocr/PP-OCRv6_tiny_rec_ascii.onnx` (harus 200).
 - URL `/database.php`, `/.env`, dan `/db_keuangan.sql` harus menghasilkan 404.
 
 Semua request melewati allowlist `api/index.php`; source PHP, SQL, dan file lokal
@@ -59,7 +60,7 @@ lalu set `FINTRACK_TEST_DATABASE_URL` ke database tersebut dan jalankan:
 
 ```bash
 python3 tests/postgres-smoke.py
-node --test tests/receipt-parser.test.js
+node --test tests/receipt-parser.test.js tests/scan-worker.test.js
 ```
 
 Tes integrasi membuat akun dan data uji. Jangan gunakan database produksi.
