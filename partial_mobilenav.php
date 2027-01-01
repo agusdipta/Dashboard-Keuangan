@@ -44,7 +44,7 @@ $menu_bawah = [
 </nav>
 
 <script src="receipt-parser.js?v=<?= filemtime(__DIR__ . '/receipt-parser.js') ?>" defer></script>
-<script src="scan-struk.js?v=<?= filemtime(__DIR__ . '/scan-struk.js') ?>" defer></script>
+<script src="scan-struk.js?v=<?= filemtime(__DIR__ . '/scan-struk.js') ?>" data-worker="scan-worker.js?v=<?= filemtime(__DIR__ . '/scan-worker.js') ?>" defer></script>
 
 <script>
     (function () {

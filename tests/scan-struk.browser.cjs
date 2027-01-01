@@ -1,5 +1,5 @@
 // Pengujian browser tanpa dependensi npm dan tanpa menyentuh database aplikasi.
-// Node 22+, PHP, dan Chrome/Edge diperlukan. Tambahkan --ocr untuk menguji CDN/OCR asli.
+// Node 22+, PHP, dan Chrome/Edge diperlukan. Tambahkan --ocr untuk mencoba mesin baca asli (butuh internet).
 const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const os = require("node:os")
@@ -35,6 +35,9 @@ const rendered = spawnSync(process.env.PHP_PATH || "php", [], { cwd: root, input
 assert.equal(rendered.status, 0, rendered.stderr)
 
 const posts = []
+// Berkas yang dilayani mengikuti daftar akses aplikasi; "broken" meniru unduhan yang gagal.
+const allowlist = fs.readFileSync(path.join(root, "api/index.php"), "utf8")
+let broken = ""
 const server = http.createServer((req, res) => {
   if (req.method === "POST") {
     let body = ""
@@ -44,8 +47,8 @@ const server = http.createServer((req, res) => {
   }
   if (req.url === "/") { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.end(rendered.stdout); return }
   const file = new URL(req.url, "http://localhost").pathname.slice(1)
-  if (!["styles.css", "script.js", "receipt-parser.js", "receipt-crop.js", "scan-struk.js"].includes(file)) { res.writeHead(404); res.end(); return }
-  res.setHeader("Content-Type", file.endsWith(".css") ? "text/css" : "text/javascript")
+  if (!/\.(css|js|onnx)$/.test(file) || !allowlist.includes(`'${file}'`) || file === broken) { res.writeHead(404); res.end(); return }
+  res.setHeader("Content-Type", file.endsWith(".css") ? "text/css" : file.endsWith(".js") ? "text/javascript" : "application/octet-stream")
   res.end(fs.readFileSync(path.join(root, file)))
 })
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -127,233 +130,202 @@ async function main() {
   })
   console.log('PASS: Beranda dan sheet mulai mode form, tombol Struk membuka mode foto, input manual bisa dipakai, draf terjaga, dan mode foto tidak bisa dikirim')
   await evaluate(() => {
-    window.mockText = "SUBTOTAL 70.000\nPPN 5.000\nGR4ND T0TA1 75.000,00\nTUNAI 100.000\nKEMBALI 25.000"
-    window.Tesseract = {
-      createWorker: async () => ({
-        setParameters: async () => {},
-        recognize: async (canvas) => {
-          window.mockReadCount = (window.mockReadCount || 0) + 1
-          window.lastScanSize = [canvas.width, canvas.height]
-          if (window.mockHold) await new Promise((resolve) => { window.releaseMock = resolve })
-          if (window.mockHoldAt === window.mockReadCount) await new Promise((resolve) => { window.releaseMock = resolve })
-          if (window.mockError) throw new Error("Koneksi OCR putus")
-          const next = window.mockReadings?.shift()
-          if (next) window.lastMockReading = next
-          const data = window.mockReadings ? window.lastMockReading : { text: window.mockText, confidence: 96 }
-          if (data?.error) throw new Error("Koneksi OCR putus saat pembacaan lanjutan")
-          return { data }
-        },
-        terminate: async () => {},
-      }),
+    // Pengganti mesin baca: tiap kasus menentukan hasilnya lewat window.mock.
+    window.RealWorker = window.Worker
+    window.mock = { running: 0 }
+    window.Worker = class {
+      constructor(url) { Object.assign(window.mock, { url, running: window.mock.running + 1 }) }
+      terminate() { window.mock.running-- }
+      async postMessage({ image }) {
+        const { text, score, error, hold, steps } = window.mock
+        window.mock.image = { width: image.width, height: image.height, corner: image.data[(image.width + 1) * 40] }
+        const send = (data) => this.onmessage({ data })
+        for (const { wait, ...data } of steps) {
+          await new Promise((resolve) => setTimeout(resolve, wait))
+          send({ type: "progress", ...data })
+          window.mock.shown.push([document.querySelector("[data-scan-status]").textContent, document.querySelector("[data-scan-progress]").position])
+        }
+        if (hold) await new Promise((resolve) => { window.mock.release = resolve })
+        send(error ? { type: "error", reason: error, message: "kesalahan tiruan" }
+          : { type: "lines", lines: text.split("\n").map((line) => ({ text: line, score, height: 20 })) })
+      }
     }
-    window.pickReceipt = async (panelIndex = 0, invalid = false) => {
+    // Gambar struk sintetis. turns = foto rebah, orientation = catatan arah dari kamera (EXIF).
+    window.drawReceipt = async ({ width = 1000, height = 900, turns = 0, shadow = false, orientation = 0 } = {}) => {
       const canvas = document.createElement("canvas")
-      canvas.width = 1000; canvas.height = 900
+      canvas.width = turns % 2 ? height : width
+      canvas.height = turns % 2 ? width : height
       const ctx = canvas.getContext("2d")
-      ctx.fillStyle = "white"; ctx.fillRect(0, 0, 1000, 900)
+      ctx.translate(canvas.width / 2, canvas.height / 2); ctx.rotate(turns * Math.PI / 2); ctx.translate(-width / 2, -height / 2)
+      ctx.fillStyle = "white"; ctx.fillRect(0, 0, width, height)
       ctx.fillStyle = "black"; ctx.font = "32px monospace"
-      if (window.receiptScenario === "shadow-skew") {
-        const shade = ctx.createLinearGradient(0, 0, 1000, 900)
+      if (shadow) {
+        const shade = ctx.createLinearGradient(0, 0, width, height)
         shade.addColorStop(0, "#bcb6ae"); shade.addColorStop(1, "#fbf7f1")
-        ctx.fillStyle = shade; ctx.fillRect(0, 0, 1000, 900)
+        ctx.fillStyle = shade; ctx.fillRect(0, 0, width, height)
         ctx.translate(500, 450); ctx.rotate(4 * Math.PI / 180); ctx.translate(-500, -450)
         ctx.fillStyle = "#6c6660"; ctx.font = "24px monospace"
       }
       const lines = ["TOKO CONTOH", "STRUK BELANJA", "---------------------------", "SUSU                 50.000", "ROTI                 20.000", "SUBTOTAL             70.000", "PPN                   5.000", "TOTAL                75.000", "TUNAI               100.000", "KEMBALI              25.000"]
       lines.forEach((line, index) => ctx.fillText(line, 45, 80 + index * 65))
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"))
-      const file = new File([blob], invalid ? "struk.pdf" : "struk.png", { type: invalid ? "application/pdf" : "image/png" })
+      if (!orientation) return new Promise((resolve) => canvas.toBlob(resolve, "image/png"))
+      ctx.fillRect(0, height - 100, 100, 100)
+      const jpeg = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg"))
+      const exif = Uint8Array.of(255, 225, 0, 34, 69, 120, 105, 102, 0, 0, 77, 77, 0, 42, 0, 0, 0, 8, 0, 1, 1, 18, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0)
+      return new Blob([jpeg.slice(0, 2), exif, jpeg.slice(2)], { type: "image/jpeg" })
+    }
+    window.pickFile = (file, panelIndex = 0) => {
       const transfer = new DataTransfer(); transfer.items.add(file)
       const input = document.querySelectorAll("[data-scan-upload-input]")[panelIndex]
       input.files = transfer.files; input.dispatchEvent(new Event("change", { bubbles: true }))
     }
+    window.startScan = async (settings, panelIndex) => {
+      Object.assign(window.mock, { text: "", score: 0.97, error: "", hold: false, steps: [], shown: [], photo: {} }, settings)
+      const blob = await window.drawReceipt(window.mock.photo)
+      window.pickFile(new File([blob], "struk", { type: blob.type }), panelIndex)
+    }
   })
   const done = () => !document.querySelector("[data-scan-struk][aria-busy]")
-  const state = () => {
-    const form = document.querySelector(".transaction-form")
-    return { amount: form.jumlah.value, type: form.tipe.value, description: form.keterangan.value,
-      categoryOptions: Array.from(form.kategori_id.options, (option) => option.value),
-      status: form.querySelector("[data-scan-status]").textContent,
-      choice: !form.querySelector("[data-scan-choice]").hidden }
+  const state = (panelIndex = 0) => {
+    const form = document.querySelectorAll("[data-scan-struk]")[panelIndex].closest("form")
+    const choice = form.querySelector("[data-scan-choice]")
+    return { amount: form.jumlah.value, type: form.tipe.value, description: form.keterangan.value, mode: form.dataset.transactionMode,
+      locked: form.jumlah.matches(":disabled"), categories: Array.from(form.kategori_id.options, (option) => option.value),
+      status: form.querySelector("[data-scan-status]").textContent, failed: form.querySelector("[data-scan-status]").classList.contains("scan-struk-error"),
+      summary: form.querySelector("[data-transaction-summary]").textContent, text: form.querySelector("[data-scan-text]").textContent,
+      preview: form.querySelector("[data-scan-preview]").hidden ? "" : form.querySelector("[data-scan-preview]").src.slice(0, 23),
+      checks: form.querySelector("[data-scan-checks]").hidden ? "" : form.querySelector("[data-scan-check-list]").textContent,
+      choices: choice.hidden ? [] : Array.from(choice.querySelectorAll("option"), (option) => option.textContent) }
   }
-  await evaluate(() => window.pickReceipt())
-  await until(done, "Scan belum selesai")
-  let current = await evaluate(state)
+  const scan = async (settings, panelIndex = 0, timeout) => {
+    await evaluate((values, index) => window.startScan(values, index), settings, panelIndex)
+    await until(done, `Scan belum selesai: ${JSON.stringify(settings)}`, timeout)
+    return evaluate(state, panelIndex)
+  }
+
+  let current = await scan({ text: "SUBTOTAL 70.000\nPPN 5.000\nGR4ND T0TA1 75.000,00\nTUNAI 100.000\nKEMBALI 25.000" })
   assert.equal(current.amount, "75.000")
   assert.equal(current.type, "pengeluaran")
   assert.equal(current.description, "Belanja dari struk")
-  assert.equal(await evaluate(() => document.querySelector('.transaction-form').dataset.transactionMode), 'review')
-  assert.equal(await evaluate(() => document.querySelector('.transaction-form').jumlah.matches(':disabled')), false)
-  assert.equal(await evaluate(() => document.querySelector('[data-scan-struk]').hidden), true)
-  assert.deepEqual(current.categoryOptions, ["", "2"])
+  assert.equal(current.mode, "review")
+  assert.equal(current.locked, false)
+  assert.equal(current.summary, "Total terbaca Rp 75.000 sudah diisi. Bisa dikoreksi sebelum Simpan.")
+  assert.deepEqual(current.choices, [])
+  assert.deepEqual(current.categories, ["", "2"])
+  assert.equal(current.preview, "data:image/jpeg;base64,")
+  assert.equal(await evaluate(() => document.querySelector("[data-scan-struk]").hidden), true)
+  assert.match(await evaluate(() => window.mock.url), /^scan-worker\.js\?v=\d+$/)
+  assert.equal(await evaluate(() => window.mock.running), 0, "Mesin baca harus dihentikan setelah selesai")
   assert.equal(posts.length, 0, "Scan tidak boleh otomatis menyimpan transaksi")
   console.log("PASS: scan mengisi total, mengubah tipe, menyaring kategori, dan menunggu Simpan")
 
-  await evaluate(async () => { window.mockText = "TOTAL 50.000\nTOTAL 75.000"; await window.pickReceipt() })
-  await until(done, "Pilihan total belum selesai")
-  current = await evaluate(state)
-  assert.equal(current.amount, "50.000")
-  assert.equal(current.choice, true)
+  current = await scan({ text: "TOTAL 250.000\nCASH 300.000\nCHANGE 51.675" })
+  assert.equal(current.amount, "250.000")
+  assert.match(current.summary, /^Saran total Rp 250\.000 sudah diisi\. Cocokkan dengan struk sebelum Simpan\.$/)
+  assert.deepEqual(current.choices, ["Rp 250.000 (baris total)", "Rp 248.325 (perkiraan)"])
+  assert.match(current.checks, /Rp 248\.325: CASH Rp 300\.000 - CHANGE Rp 51\.675 = Rp 248\.325\./)
   await evaluate(() => {
     const select = document.querySelector("[data-scan-candidates]")
-    select.value = "50000"; select.dispatchEvent(new Event("change", { bubbles: true }))
+    select.value = "248325"; select.dispatchEvent(new Event("change", { bubbles: true }))
   })
-  assert.equal((await evaluate(state)).amount, "50.000")
-  await evaluate(async () => { window.mockText = "SUBTOTAL 50.000\nTUNAI 100.000"; await window.pickReceipt() })
-  await until(done, "Scan tanpa total belum selesai")
-  assert.equal((await evaluate(state)).amount, "")
-  assert.match((await evaluate(state)).status, /belum terbaca/)
-  assert.equal((await evaluate(state)).type, "pengeluaran")
-  console.log("PASS: saran total diisi otomatis dan alternatif bisa dipilih; scan baru tidak memakai total scan lama")
+  current = await evaluate(state)
+  assert.equal(current.amount, "248.325")
+  assert.match(current.summary, /^Saran total Rp 248\.325 sudah diisi\. CASH Rp 300\.000 - .*Cocokkan dengan struk sebelum Simpan\.$/)
+  current = await scan({ text: "TOKO CONTOH\nTERIMA KASIH" })
+  assert.equal(current.amount, "", "Total scan sebelumnya tidak boleh tertinggal")
+  assert.equal(current.status, "Total belum terbaca. Ambil foto baru atau pilih Input Manual.")
+  assert.equal(current.failed, true)
+  assert.equal(current.type, "pengeluaran")
+  assert.equal(current.checks, "")
+  assert.deepEqual(current.choices, [])
+  assert.equal(posts.length, 0)
+  console.log("PASS: hasil ragu menjadi saran beserta alasan dan pilihannya; struk tanpa total tidak memakai hasil scan lama")
 
-  await evaluate(async () => {
-    document.querySelector(".transaction-form").jumlah.value = "12.000"
-    await window.pickReceipt(0, true)
-  })
-  assert.equal((await evaluate(state)).amount, "12.000")
-  assert.match((await evaluate(state)).status, /Pilih gambar/)
-  await evaluate(async () => { window.mockHold = true; await window.pickReceipt() })
-  await until(() => typeof window.releaseMock === "function", "Mock scan tidak berjalan")
+  current = await scan({ text: '<img src=x onerror="window.ocrInjected=true">\nTOTAL 75.000 <b>\nTUNAI<b> 80.000' })
+  assert.match(current.text, /<img src=x/)
+  assert.equal(await evaluate(() => !!window.ocrInjected || !!document.querySelector("[data-scan-text] *, [data-scan-check-list] li *, [data-transaction-summary] *")), false)
+  console.log("PASS: teks dari struk ditampilkan sebagai teks, tidak dijalankan sebagai HTML")
+
+  await evaluate(() => { document.querySelector(".transaction-form").jumlah.value = "12.000" })
+  await evaluate(() => window.pickFile(new File(["%PDF"], "struk.pdf", { type: "application/pdf" })))
+  current = await evaluate(state)
+  assert.equal(current.amount, "12.000")
+  assert.match(current.status, /^Pilih gambar JPG, PNG, atau WebP/)
+  await evaluate(() => window.pickFile(new File([new Uint8Array(10 * 1024 * 1024 + 1)], "besar.jpg", { type: "image/jpeg" })))
+  assert.match((await evaluate(state)).status, /maksimal 10 MB/)
+  await evaluate(() => window.pickFile(new File(["bukan gambar"], "rusak.jpg", { type: "image/jpeg" })))
+  await until(done, "Gambar rusak belum ditolak")
+  current = await evaluate(state)
+  assert.equal(current.status, "Gambar tidak bisa dibuka. Pilih foto lain.")
+  assert.equal(current.preview, "", "Pratinjau foto sebelumnya tidak boleh tertinggal")
+  for (const [error, message] of [["network", /^Mesin baca gagal diunduh/], ["unsupported", /^Peramban ini belum bisa membaca struk/], ["read", /^Struk gagal dibaca/]]) {
+    current = await scan({ error })
+    assert.match(current.status, message)
+    assert.equal(current.failed, true)
+    assert.equal(current.amount, "12.000")
+    assert.equal(await evaluate(() => document.querySelector(".transaction-form").jumlah.disabled), false)
+    assert.equal(await evaluate(() => window.mock.running), 0)
+  }
+  await evaluate(() => window.startScan({ text: "TOTAL 99.000", hold: true }))
+  await until(() => typeof window.mock.release === "function", "Mesin baca tiruan tidak berjalan")
   assert.equal(await evaluate(() => document.querySelector(".transaction-form").dispatchEvent(new Event("submit", { cancelable: true }))), false)
+  await evaluate(() => window.pickFile(new File(["x"], "lain.jpg", { type: "image/jpeg" }), 1))
+  assert.match((await evaluate(state, 1)).status, /^Scan lain masih berjalan/)
   await evaluate(() => document.querySelector("[data-scan-cancel]").click())
   await until(done, "Pembatalan belum selesai")
-  await evaluate(() => { window.mockHold = false; window.releaseMock() })
-  assert.equal((await evaluate(state)).amount, "12.000")
-  await evaluate(async () => { window.mockError = true; await window.pickReceipt() })
-  await until(done, "Kegagalan scan tidak dipulihkan")
-  assert.equal(await evaluate(() => document.querySelector(".transaction-form").jumlah.disabled), false)
-  console.log("PASS: gambar invalid, batal scan, dan OCR gagal tetap menyediakan input manual")
+  await evaluate(() => window.mock.release())
+  current = await evaluate(state)
+  assert.equal(current.amount, "12.000")
+  assert.match(current.status, /^Scan dibatalkan/)
+  assert.equal(current.failed, false)
+  assert.equal(await evaluate(() => window.mock.running), 0)
+  console.log("PASS: berkas salah, mesin baca gagal, dan batal scan dijelaskan, isian tetap ada, dan mesin baca dihentikan")
 
-  await evaluate(async () => {
-    window.mockError = false
-    window.mockText = '<img src=x onerror="window.ocrInjected=true">\nTOTAL 75.000'
-    await window.pickReceipt()
-  })
-  await until(done, "Teks OCR belum ditampilkan")
-  assert.equal(await evaluate(() => !!window.ocrInjected || !!document.querySelector("[data-scan-text] img")), false)
+  const shown = async (steps) => {
+    await scan({ text: "TOTAL 75.000", steps })
+    return evaluate(() => window.mock.shown)
+  }
+  assert.deepEqual(await shown([{ wait: 0, stage: "download", ratio: 0.4 }, { wait: 800, stage: "download", ratio: 0.9 }, { wait: 0, stage: "read", ratio: 0 }, { wait: 0, stage: "read", ratio: 0.5 }]),
+    [["Menyiapkan scan…", 0.4], ["Menyiapkan mesin baca. Scan pertama mengunduh sekitar 4 MB…", 0.9], ["Membaca struk…", -1], ["Membaca struk…", 0.5]])
   await evaluate(() => { document.querySelector(".transaction-form").jumlah.value = "12.000" })
-  console.log("PASS: teks OCR ditampilkan sebagai teks, tidak dijalankan sebagai HTML")
-
-  await evaluate(async () => {
-    document.querySelector(".transaction-form").jumlah.value = ""
-    window.mockReadCount = 0
-    window.mockReadings = [
-      { text: "TOTA? 75.OOO", confidence: 45 },
-      { text: "TOTAL BAYAR 75.000", confidence: 92 },
-    ]
-    await window.pickReceipt()
-  })
-  await until(done, "Pembacaan ulang belum selesai")
-  assert.equal((await evaluate(state)).amount, "75.000")
-  assert.equal(await evaluate(() => window.mockReadCount), 2)
-  await evaluate(async () => {
-    window.mockReadings = [
-      { text: "TOTAL 75.000", confidence: 50 },
-      { text: "TOTAL 79.000", confidence: 93 },
-    ]
-    await window.pickReceipt()
-  })
-  await until(done, "Perbandingan pembacaan belum selesai")
-  assert.equal((await evaluate(state)).amount, "79.000")
-  assert.equal((await evaluate(state)).choice, true)
-  assert.deepEqual(await evaluate(() => Array.from(document.querySelector("[data-scan-candidates]").options, (option) => option.value)), ["", "79000", "75000"])
-  await evaluate(async () => {
-    window.mockReadings = [
-      { text: "TOTAL 75.000", confidence: 40 },
-      { text: "TOTAL 75.000", confidence: 55 },
-    ]
-    await window.pickReceipt()
-  })
-  await until(done, "Hasil kurang yakin belum selesai")
-  assert.equal((await evaluate(state)).amount, "75.000")
-  assert.match((await evaluate(state)).status, /Saran total/)
-  console.log("PASS: pembacaan otomatis memilih nominal terbaik; hasil ragu diisi sebagai saran yang bisa diedit")
-
-  await evaluate(async (text) => {
-    document.querySelector(".transaction-form").jumlah.value = ""
-    window.mockReadCount = 0
-    window.totalReading = (pageScore, numberScore) => ({
-      text, confidence: pageScore,
-      blocks: [{ paragraphs: [{ lines: [{
-        text: "TOTAL                   42900. 00", confidence: 95,
-        words: [
-          { text: "TOTAL", confidence: 99 },
-          { text: "42900.", confidence: numberScore },
-          { text: "00", confidence: numberScore },
-        ],
-      }] }] }],
-    })
-    window.mockReadings = [window.totalReading(40, 94)]
-    await window.pickReceipt()
-  }, fs.readFileSync(path.join(__dirname, "fixtures/miniso-ocr.txt"), "utf8"))
-  await until(done, "Regresi MINISO belum selesai")
-  assert.equal((await evaluate(state)).amount, "42.900")
-  assert.equal((await evaluate(state)).type, "pengeluaran")
-  assert.equal(await evaluate(() => window.mockReadCount), 1)
-  await evaluate(async () => {
-    window.mockReadings = [window.totalReading(98, 35), window.totalReading(98, 45)]
-    await window.pickReceipt()
-  })
-  await until(done, "Pemeriksaan angka ragu belum selesai")
-  assert.equal((await evaluate(state)).amount, "42.900")
-  assert.match((await evaluate(state)).status, /Saran total/)
-  assert.equal((await evaluate(state)).choice, false)
-  await evaluate(() => { document.querySelector(".transaction-form").jumlah.value = "12.000" })
-  console.log("PASS: output MINISO mengisi Rp42.900; teks toko buruk tidak menurunkan skor total, angka ragu ditandai sebagai saran")
-
-  await evaluate(async (text) => {
-    document.querySelector(".transaction-form").jumlah.value = ""
-    window.mockReadCount = 0
-    window.mockReadings = [{ text, confidence: 40 }, { text: "ICHIBAN SUSHI\nMall Bali Galeria", confidence: 94 }]
-    await window.pickReceipt()
-  }, fs.readFileSync(path.join(__dirname, "fixtures/ichiban-ocr.txt"), "utf8"))
-  await until(done, "Cadangan Ichiban belum selesai")
-  assert.equal((await evaluate(state)).amount, "248.325")
-  assert.equal((await evaluate(state)).choice, false)
-  assert.match(await evaluate(() => document.querySelector("[data-scan-check-list]").textContent), /300\.000.*51\.675.*248\.325/)
-  assert.equal(await evaluate(() => window.mockReadCount), 4)
-  assert.equal(posts.length, 0)
-  assert.equal((await evaluate(state)).amount, "248.325")
-  console.log("PASS: OCR Ichiban rusak menghasilkan saran Rp248.325 dari tunai/kembalian, otomatis diisi tanpa menyimpan transaksi")
-
-  await evaluate(async () => {
-    window.mockReadings = [{ text: 'TOTAL 250.000\nCASH 300.000\nCHANGE 51.675', confidence: 96 }]
-    await window.pickReceipt()
-  })
-  await until(done, 'Saran hitungan belum diprioritaskan')
-  assert.equal((await evaluate(state)).amount, '248.325')
-  assert.equal((await evaluate(state)).choice, true)
-  assert.equal(await evaluate(() => document.querySelector('[data-scan-candidates]').value), '248325')
-  assert.match(await evaluate(() => document.querySelector('[data-transaction-summary]').textContent), /300\.000.*51\.675/)
-  assert.equal(posts.length, 0)
-  console.log('PASS: saran didukung hitungan mengisi draf, alternatif OCR tersedia tanpa otomatis menyimpan')
-
-  await evaluate(async () => {
-    window.mockReadings = [{ text: "TOTAL 75.000", confidence: 60 }, { error: true }]
-    await window.pickReceipt()
-  })
-  await until(done, "Pemulihan kegagalan lanjutan belum selesai")
-  assert.equal((await evaluate(state)).amount, "75.000")
-  assert.match((await evaluate(state)).status, /lanjutan terhenti/)
-  assert.match(await evaluate(() => document.querySelector("[data-scan-text]").textContent), /TOTAL 75\.000/)
-  assert.equal((await evaluate(state)).choice, false)
-  console.log("PASS: kegagalan pembacaan lanjutan mempertahankan hasil awal untuk diperiksa")
-
   await evaluate(async () => {
     const realTimeout = window.setTimeout
-    window.setTimeout = (fn, delay, ...args) => realTimeout(fn, delay === 120000 ? 1000 : delay, ...args)
-    window.mockReadCount = 0
-    window.mockHoldAt = 2
-    window.mockReadings = [{ text: "TOTAL 75.000", confidence: 60 }]
-    try { await window.pickReceipt() } finally { window.setTimeout = realTimeout }
+    window.setTimeout = (fn, delay, ...rest) => realTimeout(fn, delay === 60000 ? 300 : delay, ...rest)
+    window.mock.release = null
+    await window.startScan({ hold: true, steps: [{ wait: 200, stage: "read", ratio: 0.2 }, { wait: 200, stage: "read", ratio: 0.4 }] })
+    await new Promise((resolve) => realTimeout(resolve, 450))
+    window.stillRunning = typeof window.mock.release === "function" && !!document.querySelector("[data-scan-struk][aria-busy]")
+    await new Promise((resolve) => realTimeout(resolve, 400))
+    window.setTimeout = realTimeout
   })
-  await until(done, "Batas waktu tidak memulihkan form")
-  assert.match((await evaluate(state)).status, /lanjutan terhenti/)
-  assert.equal((await evaluate(state)).amount, "75.000")
-  assert.equal(await evaluate(() => document.querySelector(".transaction-form").jumlah.disabled), false)
-  assert.equal((await evaluate(state)).choice, false)
-  await evaluate(() => { window.mockHoldAt = null; window.releaseMock() })
-  console.log("PASS: timeout melepaskan form dan mempertahankan hasil awal dengan saran otomatis yang bisa diedit")
+  await until(done, "Scan macet tidak dihentikan")
+  current = await evaluate(state)
+  assert.equal(await evaluate(() => window.stillRunning), true, "Batas waktu harus diperpanjang selama masih ada kemajuan")
+  assert.match(current.status, /^Scan terlalu lama/)
+  assert.equal(current.amount, "12.000")
+  assert.equal(await evaluate(() => window.mock.running), 0)
+  console.log("PASS: pesan kemajuan sesuai tahapnya; scan yang macet dihentikan dan isian tetap bisa dipakai")
+
+  await scan({ text: "TOTAL 75.000", photo: { width: 4000, height: 3000 } })
+  assert.deepEqual(await evaluate(() => [document.querySelector("[data-scan-preview]").naturalWidth, document.querySelector("[data-scan-preview]").naturalHeight]), [720, 540])
+  let image = await evaluate(() => window.mock.image)
+  assert.ok(image.width * image.height <= 4010000 && image.width * image.height > 3900000, JSON.stringify(image))
+  assert.ok(Math.abs(image.width / image.height - 4 / 3) < 0.01, JSON.stringify(image))
+  await scan({ text: "TOTAL 75.000", photo: { orientation: 6 } })
+  image = await evaluate(() => window.mock.image)
+  assert.deepEqual([image.width, image.height], [900, 1000], "Arah foto dari kamera harus diterapkan")
+  assert.ok(image.corner < 60, "Sudut kiri bawah foto asli harus menjadi kiri atas")
+  console.log("PASS: foto besar diperkecil menjadi 4 megapiksel dan arah foto dari kamera diterapkan")
+
+  // Mesin baca asli dengan berkas yang gagal diunduh; tidak membutuhkan internet.
+  await evaluate(() => { [window.MockWorker, window.Worker] = [window.Worker, window.RealWorker] })
+  for (const file of ["scan-worker.js", "ocr/PP-OCRv6_tiny_rec_ascii.onnx"]) {
+    broken = file
+    assert.match((await scan({}, 0, 60000)).status, /^Mesin baca gagal diunduh/, file)
+  }
+  broken = ""
+  await evaluate(() => { window.Worker = window.MockWorker })
+  console.log("PASS: internet putus saat memuat mesin baca dijelaskan kepada pengguna")
 
   await evaluate(() => { document.querySelector(".transaction-form").jumlah.value = "12.000" })
 
@@ -389,19 +361,11 @@ async function main() {
   assert.equal(await evaluate(() => document.getElementById('s_keterangan').value), 'Draf manual')
   assert.equal(await evaluate(() => document.getElementById('s_jumlah').value), '15.000')
   console.log('PASS: tombol + HP langsung fokus ke jumlah, 000 menambah nol, Struk membuka foto, dan draf tersimpan ketika dibuka ulang')
-  await evaluate(async () => {
-    document.documentElement.setAttribute("data-theme", "dark")
-    window.mockReadings = null
-    window.mockError = false; window.mockText = "JUM1AH HARU5 D1BAYAR 42.500"
-    await window.pickReceipt(1)
-  })
-  await until(done, "Scan mobile belum selesai")
-  assert.equal(await evaluate(() => document.getElementById("s_jumlah").value), "42.500")
+  assert.equal((await scan({ text: "JUM1AH HARU5 D1BAYAR 42.500" }, 1)).amount, "42.500")
   assert.equal((await evaluate(state)).amount, "12.000", "Scan mobile tidak boleh mengubah form desktop")
   assert.equal(await evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
   console.log("PASS: form HP, isolasi form, dan lebar layar 390px dalam mode gelap")
 
-  assert.equal(await evaluate(() => document.querySelector('[data-scan-retry], [data-scan-crop], [data-receipt-crop]')), null)
   await evaluate(() => {
     const form = document.querySelector('.sheet-form')
     form.querySelector('[data-transaction-photo]').click()
@@ -430,36 +394,19 @@ async function main() {
     fs.writeFileSync(screenshotPath, Buffer.from(screenshot.data, 'base64'))
     console.log('Screenshot: ' + screenshotPath)
   }
-  console.log('PASS: form manual valid, kategori mengikuti tipe, tombol crop/baca ulang tidak ada')
+  console.log('PASS: form manual valid dan kategori mengikuti tipe')
 
   if (process.argv.includes("--ocr")) {
-    console.log("Menguji Tesseract dan CDN asli dengan gambar struk sintetis...")
-    await evaluate(async () => { delete window.Tesseract; await window.pickReceipt(1) })
-    await until(done, "OCR asli tidak selesai", 130000)
-    const actual = await evaluate(() => ({
-      amount: document.getElementById("s_jumlah").value,
-      status: document.querySelectorAll("[data-scan-status]")[1].textContent,
-      text: document.querySelectorAll("[data-scan-text]")[1].textContent,
-    }))
-    assert.equal(actual.amount, "75.000", JSON.stringify(actual))
-    console.log("PASS: OCR asli membaca total Rp75.000 dari PNG, mengabaikan tunai Rp100.000")
-
-    await evaluate(async () => {
-      window.receiptScenario = "shadow-skew"
-      await window.pickReceipt(1)
-    })
-    await until(done, "OCR foto miring/berbayang tidak selesai", 130000)
-    const shadowed = await evaluate(() => ({
-      amount: document.getElementById("s_jumlah").value,
-      text: document.querySelectorAll("[data-scan-text]")[1].textContent,
-      status: document.querySelectorAll("[data-scan-status]")[1].textContent,
-    }))
-    assert.equal(shadowed.amount, "75.000", JSON.stringify(shadowed))
-    assert.match(shadowed.text, /TOKO\s+CONTOH/i)
-    assert.match(shadowed.text, /SUSU/i)
-    assert.match(shadowed.text, /ROTI/i)
-    console.log("PASS: OCR asli membaca nama toko, item, dan total pada contoh teks kecil miring 4 derajat dengan bayangan")
-
+    console.log("Membaca gambar struk sintetis dengan mesin baca asli...")
+    await evaluate(() => { window.Worker = window.RealWorker })
+    const photos = { tegak: {}, "miring 4 derajat, huruf kecil, dan berbayang": { shadow: true }, "rebah ke kanan": { turns: 1 }, terbalik: { turns: 2 }, "rebah ke kiri": { turns: 3 } }
+    for (const [name, photo] of Object.entries(photos)) {
+      const started = Date.now()
+      current = await scan({ photo }, 1, 120000)
+      assert.equal(current.amount, "75.000", `${name}: ${JSON.stringify(current)}`)
+      for (const words of [/TOKO\s*CONTOH/i, /SUSU\s+50\.000/i, /ROTI\s+20\.000/i, /TUNAI\s+100\.000/i]) assert.match(current.text, words, name)
+      console.log(`PASS: mesin baca asli membaca Rp 75.000 pada foto ${name} (${((Date.now() - started) / 1000).toFixed(1)} detik)`)
+    }
   }
 
   await evaluate(() => {
