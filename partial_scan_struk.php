@@ -20,7 +20,7 @@
     <input type="file" accept="image/jpeg,image/png,image/webp" data-scan-upload-input hidden>
     <details class="scan-struk-help">
         <summary>Tips foto struk</summary>
-        <small>Sertakan tulisan total dan angkanya. JPG, PNG, atau WebP, maksimal 10 MB. Foto diproses di perangkat ini. Scan membutuhkan internet.</small>
+        <small>Sertakan tulisan total dan angkanya. JPG, PNG, atau WebP, maksimal 10 MB. Foto dibaca di perangkat ini dan tidak diunggah. Scan pertama mengunduh mesin baca sekitar 4 MB.</small>
     </details>
     <img class="scan-struk-preview" data-scan-preview alt="Pratinjau struk yang dipilih" hidden>
     <p class="scan-struk-status" data-scan-status role="status" aria-live="polite" aria-atomic="true"></p>

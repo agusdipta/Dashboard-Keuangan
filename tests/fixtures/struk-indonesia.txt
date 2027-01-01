@@ -1,0 +1,277 @@
+Struk buatan yang meniru susunan struk di Indonesia; nama orang, nomor, dan angkanya karangan.
+Tiap struk diawali "## nama | total yang benar | pasti atau saran". Tambahkan struk baru dengan bentuk yang sama.
+
+## Indomaret | 28.000 | pasti
+INDOMARET
+JL. RAYA KUTA NO.88
+PT CONTOH RITEL
+NPWP 01.234.567.8-901.000
+12.08.26-19:45  3.1.8  1234567/BUDI/01
+INDOMIE GRG 85G  5  3100  15,500
+AQUA BTL 600ML  2  3500  7,000
+POP MIE AYAM 75  1  5500  5,500
+HARGA JUAL :  28,000
+TOTAL :  28,000
+TUNAI :  50,000
+KEMBALI :  22,000
+PPN :  DPP= 25,225  PPN= 2,775
+LAYANAN KONSUMEN INDOMARET
+SMS 0812.3456.789  CALL 1500123
+
+## Indomaret diskon voucher | 71.800 | pasti
+INDOMARET
+SUNLIGHT 755ML  1  17500  17,500
+DISKON :  (2,600)
+BEBELAC 3 400G  1  58900  58,900
+VOUCHER :  (2,000)
+HARGA JUAL :  73,800
+TOTAL :  71,800
+NON TUNAI :  71,800
+ANDA HEMAT :  4,600
+PPN :  DPP= 64,685  PPN= 7,115
+
+## Alfamart | 36.400 | pasti
+ALFAMART SUNSET ROAD
+PT CONTOH NIAGA,TBK
+NPWP : 01.987.654.3-021.000
+Bon ABC1-234-567ABC89  Kasir : SITI
+Minyak Goreng 1L  1  18.900  18.900
+Gulaku 1KG  1  17.500  17.500
+Total Item  2  36.400
+Total Belanja  36.400
+Tunai  50.000
+Kembalian  13.600
+PPN  ( 3.607)
+Tgl. 12-08-2026 19:02:11  V.2026.8.1
+
+## Alfamart diskon | 31.400 | pasti
+ALFAMART
+Minyak Goreng 1L  1  18.900  18.900
+Gulaku 1KG  1  17.500  17.500
+Disc.  -5.000
+Total Item  2  36.400
+Total Disc.  5.000
+Total Belanja  31.400
+Kartu Debit  31.400
+PPN  ( 3.112)
+
+## SPBU total harga | 50.000 | pasti
+SPBU 54.801.19
+JL. BYPASS NGURAH RAI
+Shift : 1  No. Trans : 1234567
+Waktu : 12/08/2026 08:15:22
+Pulau/Pompa : 3
+Nama Produk : PERTALITE
+Harga/Liter : Rp. 10,000
+Volume : (L) 5.00
+Total Harga : Rp. 50,000
+Operator : WAYAN
+CASH  50,000
+
+## SPBU jml rupiah | 100.000 | pasti
+PERTAMINA
+SPBU 54.803.05
+No.Trans : 99812
+Jenis BBM : PERTAMAX
+Jml Liter : 7.94
+Harga/Liter : 12.600
+Jml Rupiah : 100.000
+TERIMA KASIH
+SELAMAT JALAN
+
+## SPBU tanpa pemisah | 25.000 | pasti
+SPBU 54.801.19
+Produk : PERTALITE
+Harga/Liter : Rp 10000
+Volume : 2.50 L
+Total : Rp 25000
+
+## Restoran service PB1 QRIS | 173.250 | pasti
+WARUNG MADE
+Table 12  Pax 4
+2 Nasi Campur  45.000  90.000
+2 Es Jeruk  18.000  36.000
+1 Pisang Goreng  24.000  24.000
+Subtotal  150.000
+Service 5%  7.500
+PB1 10%  15.750
+Total  173.250
+QRIS  173.250
+
+## Restoran pembulatan | 173.300 | pasti
+Subtotal  150.000
+Service Charge 5%  7.500
+PB1 10%  15.750
+Rounding  50
+Grand Total  173.300
+Cash  200.000
+Change  26.700
+
+## Restoran cepat saji | 85.500 | pasti
+McDonald's Kuta
+1 PaMer 5  63.637
+1 Coke L  14.091
+Subtotal  77.728
+PB1  7.772
+Eat-In Total (incl tax)  85.500
+Cash Tendered  100.000
+Change  14.500
+
+## Parkir | 6.000 | pasti
+SECURE PARKING
+MASUK : 12/08/2026 10:05
+KELUAR : 12/08/2026 12:40
+LAMA : 2 JAM 35 MENIT
+TARIF : Rp 6.000
+TERIMA KASIH
+
+## Token PLN | 102.500 | saran
+STRUK PEMBELIAN LISTRIK PRABAYAR
+NO METER : 14123456789
+TARIF/DAYA : R1/1300 VA
+NO REF : 0BNS1234567890
+RP BAYAR : Rp 102.500,00
+METERAI : Rp 0,00
+PPN : Rp 0,00
+PPJ : Rp 4.546,00
+ANGSURAN : Rp 0,00
+RP STROOM/TOKEN : Rp 95.454,00
+JML KWH : 66,1
+STROOM/TOKEN : 1234 5678 9012 3456 7890
+ADMIN BANK : Rp 2.500,00
+
+## Tagihan PLN | 252.500 | pasti
+STRUK PEMBAYARAN TAGIHAN LISTRIK
+IDPEL : 551234567890
+NAMA : I WAYAN
+BL/TH : AGS26
+STAND METER : 00012345-00012567
+RP TAG PLN : Rp 250.000
+ADMIN BANK : Rp 2.500
+TOTAL BAYAR : Rp 252.500
+
+## Supermarket | 125.300 | pasti
+SUPER INDO
+BAYAM IKAT  3.500
+AYAM DADA 1KG  45.900
+BERAS 5KG  75.900
+TOTAL  125.300
+DEBIT BCA  125.300
+Total Hemat  5.200
+Jumlah Item  3
+
+## Apotek | 45.000 | pasti
+APOTEK SEHAT
+Paracetamol 500mg  1 x 15.000  15.000
+Vitamin C  2 x 15.000  30.000
+Total :  45.000
+Bayar :  50.000
+Kembali :  5.000
+
+## Toko bangunan | 350.000 | pasti
+TB. MAJU JAYA
+5  Semen  60.000  300.000
+1  Paku  50.000  50.000
+JUMLAH Rp.  350.000
+Hormat kami
+
+## Toko dengan DP | 250.000 | pasti
+LAUNDRY BERSIH
+Cuci karpet  250.000
+TOTAL  250.000
+DP  100.000
+SISA  150.000
+
+## Tunai bulat tanpa kembali | 100.000 | pasti
+TOTAL  Rp100.000
+TUNAI  Rp100.000
+KEMBALI  Rp0
+
+## Uang kurang dari total | 75.000 | saran
+TOTAL  75.000
+TUNAI  50.000
+KEMBALI  -25.000
+
+## Total qty dan total | 60.000 | pasti
+KOPI  2  20.000  40.000
+ROTI  1  20.000  20.000
+TOTAL QTY : 3
+TOTAL : 60.000
+CASH : 60.000
+CHANGE : 0
+
+## Total 3 item | 60.000 | pasti
+TOTAL 3 ITEM  60.000
+TUNAI  100.000
+KEMBALI  40.000
+
+## Nama barang memuat kata total | 47.400 | pasti
+COLGATE TOTAL 150G  1  21.900  21.900
+SHAMPOO  1  25.500  25.500
+TOTAL  47.400
+TUNAI  50.000
+KEMBALI  2.600
+
+## Nama barang mirip label (tuna, bayam) | 38.000 | pasti
+TUNA 250G  25.000
+BAYAM  3.000
+BAYAR DI KASIR
+DADA AYAM  10.000
+TOTAL  38.000
+TUNAI  50.000
+KEMBALI  12.000
+
+## Dua pembayaran | 120.000 | pasti
+TOTAL  120.000
+VOUCHER  20.000
+TUNAI  100.000
+KEMBALI  0
+
+## Gopay cashback | 52.000 | pasti
+Total Tagihan  52.000
+GoPay  52.000
+Cashback  5.000
+
+## Diskon sesudah subtotal | 90.000 | pasti
+Subtotal  100.000
+Diskon 10%  -10.000
+Total  90.000
+Tunai  100.000
+Kembalian  10.000
+
+## Jutaan | 1.275.000 | pasti
+ELEKTRONIK JAYA
+RICE COOKER  775.000
+KIPAS ANGIN  500.000
+GRAND TOTAL  Rp 1.275.000
+DEBIT MANDIRI  1.275.000
+
+## Total dulu, pajak termasuk | 55.000 | pasti
+Caffe Latte  55.000
+Total  55.000
+Visa  55.000
+Includes PB1 10%  5.000
+
+## Sisa tagihan nol di akhir | 64.000 | pasti
+Sub Total  58.182
+Tax 10%  5.818
+Total Due  64.000
+Payment QRIS  64.000
+Balance  0
+
+## Karcis tanpa label total | 15.000 | saran
+PARKIR MOTOR
+RP 15.000
+
+## Tol | 11.500 | pasti
+JASA MARGA
+GERBANG NUSA DUA
+GOL-1
+TARIF  Rp 11.500
+SALDO  Rp 88.500
+
+## Transfer dengan biaya admin | 152.500 | pasti
+BUKTI TRANSFER
+NOMINAL : Rp 150.000
+BIAYA ADMIN : Rp 2.500
+TOTAL : Rp 152.500
