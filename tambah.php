@@ -46,7 +46,7 @@ if ($errors) {
 
 $jumlah = (int) $jumlah_raw;
 $stmt = $koneksi->prepare(
-    "INSERT INTO transaksi (tanggal, keterangan, jumlah, tipe, kategori_id, user_id) VALUES (?, ?, ?, ?, ?, ?)"
+    "INSERT INTO transaksi (tanggal, keterangan, jumlah, tipe, kategori_id, user_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id"
 );
 $stmt->bindValue(1, $tanggal, PDO::PARAM_STR);
 $stmt->bindValue(2, $keterangan, PDO::PARAM_STR);
@@ -55,9 +55,10 @@ $stmt->bindValue(4, $tipe, PDO::PARAM_STR);
 $stmt->bindValue(5, $kategori_id, $kategori_id === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
 $stmt->bindValue(6, $UID, PDO::PARAM_INT);
 $stmt->execute();
+$id_baru = (int) $stmt->fetchColumn();
 $stmt->closeCursor();
 
-// Cap "Tercatat" di Beranda: ulang isi kuitansi singkat sebagai konfirmasi
-set_flash($keterangan . ', ' . rupiah($jumlah) . ', ' . lcfirst(label_hari($tanggal)) . '.', 'tercatat');
+// Cap "Tercatat" di Beranda: ulang isi kuitansi singkat sebagai konfirmasi; id-nya menandai baris barunya
+set_flash($keterangan . ', ' . rupiah($jumlah) . ', ' . lcfirst(label_hari($tanggal)) . '.', 'tercatat', $id_baru);
 header('Location: index.php');
 exit;

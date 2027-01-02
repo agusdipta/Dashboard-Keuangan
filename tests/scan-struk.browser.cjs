@@ -15,7 +15,8 @@ const browserPath = process.env.BROWSER_PATH || [
 assert.ok(browserPath, "Set BROWSER_PATH ke lokasi Chrome/Edge")
 const source = fs.readFileSync(path.join(root, "index.php"), "utf8")
 const desktopForm = source.match(/<form action="tambah.php" method="post" class="transaction-form">[\s\S]*?<\/form>/)[0]
-const fixturePhp = `<?php
+const fixturePhp = (aktif) => `<?php
+$AKTIF = '${aktif}';
 function csrf_field() { return '<input type="hidden" name="csrf_token" value="test-only">'; }
 function e($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
 function ambil_kategori($db, $uid) { return [
@@ -31,8 +32,12 @@ $koneksi = null; $UID = 1; $daftar_kategori = ambil_kategori(null, 1);
 <section class="catat-cepat">${desktopForm}</section></main>
 <script src="script.js"></script>
 <?php require 'partial_mobilenav.php'; ?></body></html>`
-const rendered = spawnSync(process.env.PHP_PATH || "php", [], { cwd: root, input: fixturePhp, encoding: "utf8", windowsHide: true })
-assert.equal(rendered.status, 0, rendered.stderr)
+// "/" memuat Catat cepat sekaligus lembar halaman lain; "/beranda" hanya Catat cepat, seperti Beranda sungguhan.
+const pages = Object.fromEntries([["/", ""], ["/beranda", "dashboard"]].map(([url, aktif]) => {
+  const rendered = spawnSync(process.env.PHP_PATH || "php", [], { cwd: root, input: fixturePhp(aktif), encoding: "utf8", windowsHide: true })
+  assert.equal(rendered.status, 0, rendered.stderr)
+  return [url, rendered.stdout]
+}))
 
 const posts = []
 // Berkas yang dilayani mengikuti daftar akses aplikasi; "broken" meniru unduhan yang gagal.
@@ -45,7 +50,7 @@ const server = http.createServer((req, res) => {
     req.on("end", () => { posts.push(Object.fromEntries(new URLSearchParams(body))); res.end("saved-test-only") })
     return
   }
-  if (req.url === "/") { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.end(rendered.stdout); return }
+  if (pages[req.url]) { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.end(pages[req.url]); return }
   const file = new URL(req.url, "http://localhost").pathname.slice(1)
   if (!/\.(css|js|onnx)$/.test(file) || !allowlist.includes(`'${file}'`) || file === broken) { res.writeHead(404); res.end(); return }
   res.setHeader("Content-Type", file.endsWith(".css") ? "text/css" : file.endsWith(".js") ? "text/javascript" : "application/octet-stream")
@@ -129,7 +134,7 @@ async function main() {
     document.querySelector('[data-transaction-photo]').click()
   })
   console.log('PASS: Beranda dan sheet mulai mode form, tombol Struk membuka mode foto, input manual bisa dipakai, draf terjaga, dan mode foto tidak bisa dikirim')
-  await evaluate(() => {
+  const pasangTiruan = () => {
     // Pengganti mesin baca: tiap kasus menentukan hasilnya lewat window.mock.
     window.RealWorker = window.Worker
     window.mock = { running: 0 }
@@ -147,7 +152,7 @@ async function main() {
         }
         if (hold) await new Promise((resolve) => { window.mock.release = resolve })
         send(error ? { type: "error", reason: error, message: "kesalahan tiruan" }
-          : { type: "lines", lines: text.split("\n").map((line) => ({ text: line, score, height: 20 })) })
+          : { type: "lines", lines: text.split("\n").map((line, index) => ({ text: line, score, height: 20, from: [100, 90 + index * 90], to: [900, 90 + index * 90] })) })
       }
     }
     // Gambar struk sintetis. turns = foto rebah, orientation = catatan arah dari kamera (EXIF).
@@ -184,7 +189,8 @@ async function main() {
       const blob = await window.drawReceipt(window.mock.photo)
       window.pickFile(new File([blob], "struk", { type: blob.type }), panelIndex)
     }
-  })
+  }
+  await evaluate(pasangTiruan)
   const done = () => !document.querySelector("[data-scan-struk][aria-busy]")
   const state = (panelIndex = 0) => {
     const form = document.querySelectorAll("[data-scan-struk]")[panelIndex].closest("form")
@@ -200,6 +206,11 @@ async function main() {
   const scan = async (settings, panelIndex = 0, timeout) => {
     await evaluate((values, index) => window.startScan(values, index), settings, panelIndex)
     await until(done, `Scan belum selesai: ${JSON.stringify(settings)}`, timeout)
+    // Di HP totalnya menunggu "Pakai total ini"
+    await evaluate((index) => {
+      const panel = document.querySelectorAll("[data-scan-struk]")[index]
+      if (panel.dataset.tahap === "hasil") panel.querySelector("[data-scan-pakai]").click()
+    }, panelIndex)
     return evaluate(state, panelIndex)
   }
 
@@ -233,7 +244,7 @@ async function main() {
   assert.match(current.summary, /^Saran total Rp 248\.325 sudah diisi\. CASH Rp 300\.000 - .*Cocokkan dengan struk sebelum Simpan\.$/)
   current = await scan({ text: "TOKO CONTOH\nTERIMA KASIH" })
   assert.equal(current.amount, "", "Total scan sebelumnya tidak boleh tertinggal")
-  assert.equal(current.status, "Total belum terbaca. Ambil foto baru atau pilih Input Manual.")
+  assert.equal(current.status, "Total belum terbaca. Ambil foto baru atau pilih Ketik manual.")
   assert.equal(current.failed, true)
   assert.equal(current.type, "pengeluaran")
   assert.equal(current.checks, "")
@@ -332,10 +343,15 @@ async function main() {
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
   await evaluate(() => {
     document.documentElement.setAttribute('data-theme', 'dark')
+    window.kamera = 0
+    document.querySelectorAll('[data-scan-camera-input]').forEach((input) => { input.click = () => { window.kamera++ } })
     document.getElementById('mnavFab').click()
   })
-  // Tanpa menunggu: iPhone hanya membuka keyboard bila fokus terjadi di dalam ketukan
-  assert.equal(await evaluate(() => document.activeElement.id), 's_jumlah', 'Tombol + harus langsung fokus ke jumlah')
+  // Tanpa menunggu: kamera dan keyboard HP hanya terbuka bila dipanggil di dalam ketukan
+  assert.equal(await evaluate(() => window.kamera), 1, 'Tombol tengah harus langsung membuka kamera')
+  assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'photo')
+  await evaluate(() => document.querySelector('.sheet-form [data-transaction-manual]').click())
+  assert.equal(await evaluate(() => document.activeElement.id), 's_jumlah', 'Ketik manual harus langsung fokus ke jumlah')
   assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'manual')
   await evaluate(() => {
     const jumlah = document.getElementById('s_jumlah')
@@ -356,11 +372,12 @@ async function main() {
     document.getElementById('s_keterangan').value = 'Draf manual'
     document.getElementById('sheetClose').click()
     document.getElementById('mnavFab').click()
+    document.querySelector('.sheet-form [data-transaction-manual]').click()
   })
   assert.equal(await evaluate(() => document.querySelector('.sheet-form').dataset.transactionMode), 'manual')
   assert.equal(await evaluate(() => document.getElementById('s_keterangan').value), 'Draf manual')
   assert.equal(await evaluate(() => document.getElementById('s_jumlah').value), '15.000')
-  console.log('PASS: tombol + HP langsung fokus ke jumlah, 000 menambah nol, Struk membuka foto, dan draf tersimpan ketika dibuka ulang')
+  console.log('PASS: tombol tengah HP langsung membuka kamera, Ketik manual fokus ke jumlah, 000 menambah nol, Struk membuka foto, dan draf tersimpan ketika dibuka ulang')
   assert.equal((await scan({ text: "JUM1AH HARU5 D1BAYAR 42.500" }, 1)).amount, "42.500")
   assert.equal((await evaluate(state)).amount, "12.000", "Scan mobile tidak boleh mengubah form desktop")
   assert.equal(await evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
@@ -423,8 +440,57 @@ async function main() {
   assert.equal(posts[0].csrf_token, "test-only")
   assert.equal(posts[0].keterangan, "Belanja diperiksa")
   assert.ok(!Object.keys(posts[0]).some((key) => /file|image|scan/i.test(key)))
-  assert.equal(errors.length, 0, JSON.stringify(errors))
   console.log("PASS: nominal yang dikoreksi dikirim sekali lewat POST transaksi beserta CSRF, tanpa foto")
+
+  // Beranda HP: panel foto naik sebagai lembar di atas Catat cepat, lalu totalnya masuk ke kotak Rp.
+  await cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/beranda` })
+  await until(() => location.pathname === "/beranda" && !!window.ReceiptParser && document.readyState === "complete", "Beranda belum siap")
+  await evaluate(pasangTiruan)
+  const lembar = () => {
+    const form = document.querySelector(".transaction-form")
+    const panel = form.querySelector("[data-scan-struk]")
+    const stabilo = panel.querySelector("[data-scan-stabilo]")
+    return { terbuka: panel.classList.contains("show") && getComputedStyle(panel).visibility === "visible", terkunci: document.body.classList.contains("sheet-lock"),
+      tahap: panel.dataset.tahap, mode: form.dataset.transactionMode, jumlah: form.jumlah.value, mati: form.jumlah.matches(":disabled"),
+      total: panel.querySelector("[data-scan-total]").textContent, saran: panel.querySelector("[data-scan-saran]").textContent,
+      stabilo: stabilo.hidden ? "" : stabilo.style.top, struk: getComputedStyle(form.querySelector(".buka-struk")).display }
+  }
+  let layar = await evaluate(lembar)
+  assert.deepEqual([layar.terbuka, layar.mode, layar.struk], [false, "manual", "none"])
+  await evaluate(() => {
+    document.querySelector("[data-scan-camera-input]").click = () => { window.kamera = true }
+    document.getElementById("mnavFab").click()
+  })
+  assert.equal(await evaluate(() => window.kamera), true)
+  layar = await evaluate(lembar)
+  assert.deepEqual([layar.terbuka, layar.terkunci, layar.tahap, layar.mati], [true, true, "siap", true])
+  assert.equal(await evaluate(() => document.querySelector(".transaction-form").dispatchEvent(new Event("submit", { cancelable: true }))), false)
+  await evaluate(() => window.startScan({ text: "TOTAL 250.000\nCASH 300.000\nCHANGE 51.675" }))
+  await until(done, "Scan di Beranda belum selesai")
+  layar = await evaluate(lembar)
+  assert.deepEqual([layar.tahap, layar.total, layar.jumlah, layar.stabilo], ["hasil", "250.000", "", "10%"], "Total menunggu persetujuan, barisnya ditandai")
+  await evaluate(() => {
+    const select = document.querySelector("[data-scan-hasil] [data-scan-candidates]")
+    select.value = "248325"; select.dispatchEvent(new Event("change", { bubbles: true }))
+  })
+  layar = await evaluate(lembar)
+  assert.deepEqual([layar.total, layar.jumlah, layar.stabilo], ["248.325", "", ""], "Hasil hitungan tidak tercetak, jadi tidak ada yang ditandai")
+  assert.match(layar.saran, /^Saran total\. CASH Rp 300\.000 - .*Cocokkan dengan struk\.$/)
+  await evaluate(() => document.querySelector("[data-scan-pakai]").click())
+  layar = await evaluate(lembar)
+  assert.deepEqual([layar.terbuka, layar.terkunci, layar.mode, layar.jumlah, layar.mati], [false, false, "review", "248.325", false])
+  await until(() => !document.querySelector(".angka-terbang"), "Salinan angka tertinggal di layar", 3000)
+  // Menutup lembar selama membaca sama dengan batal; isian tetap ada.
+  await evaluate(() => document.getElementById("mnavFab").click())
+  await evaluate(() => window.startScan({ text: "TOTAL 99.000", hold: true }))
+  await until(() => typeof window.mock.release === "function", "Mesin baca tiruan tidak berjalan")
+  await evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })))
+  await until(done, "Scan tidak dibatalkan saat lembar ditutup")
+  layar = await evaluate(lembar)
+  assert.deepEqual([layar.terbuka, layar.terkunci, layar.mode, layar.mati, layar.tahap], [false, false, "manual", false, "siap"])
+  assert.equal(await evaluate(() => window.mock.running), 0)
+  assert.equal(errors.length, 0, JSON.stringify(errors))
+  console.log("PASS: Beranda HP membuka lembar foto, menandai baris total, menunggu persetujuan, dan menutup lembar membatalkan scan")
   await cdp("Browser.close")
 }
 

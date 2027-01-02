@@ -59,9 +59,9 @@ function csrf_check(): void
 }
 
 /** Simpan pesan singkat untuk ditampilkan sekali di halaman berikutnya. */
-function set_flash(string $pesan, string $tipe = 'success'): void
+function set_flash(string $pesan, string $tipe = 'success', ?int $id = null): void
 {
-    $_SESSION['flash'] = ['tipe' => $tipe, 'pesan' => $pesan];
+    $_SESSION['flash'] = ['tipe' => $tipe, 'pesan' => $pesan, 'id' => $id];
 }
 
 /** Ambil & hapus pesan flash (hanya tampil sekali). */

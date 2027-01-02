@@ -177,3 +177,8 @@ test("teks Ichiban yang rusak berat tidak pernah menjadi total pasti; yang terba
     CASH :  300,000
     Change :  51,675`, 248325)
 })
+
+test("baris asal nominal dikirim untuk ditandai pada foto; hasil hitungan yang tidak tercetak tidak punya baris", () => {
+  const { candidates } = read("WARUNG CONTOH\nTOTAL 250.000\nCASH 300.000\nCHANGE 51.675")
+  assert.deepEqual(candidates.map(({ amount, line }) => [amount, line]), [[250000, 1], [248325, null]])
+})

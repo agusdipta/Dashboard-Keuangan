@@ -1,6 +1,6 @@
 <?php
 /**
- * Isian transaksi, dipakai Catat cepat (Beranda), lembar tombol + di HP, dan panel ubah (Transaksi).
+ * Isian transaksi, dipakai Catat cepat (Beranda), lembar tombol kamera di HP, dan panel ubah (Transaksi).
  *
  * Butuh   : $transaction_prefix ('' | 's_' | 'u_'), $transaction_categories
  * Opsional: $transaction_scan = true  -> tombol "Struk" di kotak Rp

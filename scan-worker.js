@@ -404,7 +404,15 @@ function groupLines(boxes) {
     text: line.map((part) => part.text).join("  "),
     score: Math.min(...line.map((part) => part.score)),
     height: Math.max(...line.map((part) => part.height)),
+    // Garis tengah baris, dari tepi kiri tulisan pertama ke tepi kanan tulisan terakhir.
+    from: [line[0].x, line[0].y],
+    to: [line[line.length - 1].endX, line[line.length - 1].endY],
   }))
+}
+
+// Titik pada foto yang sudah diputar tegak kembali ke letaknya pada foto asli berukuran width x height.
+function beforeRotation([x, y], turns, width, height) {
+  return turns === 1 ? [y, height - x] : turns === 2 ? [width - x, height - y] : turns === 3 ? [width - y, x] : [x, y]
 }
 
 async function readImage(engine, image, report) {
@@ -423,11 +431,15 @@ async function readImage(engine, image, report) {
     if (box.text === undefined) Object.assign(box, await read(readingArea(box)))
     report(0.5 + (index + 1) / boxes.length / 2)
   }
-  return groupLines(boxes)
+  return groupLines(boxes).map((line) => ({
+    ...line,
+    from: beforeRotation(line.from, turns, image.width, image.height),
+    to: beforeRotation(line.to, turns, image.width, image.height),
+  }))
 }
 
 if (typeof module === "object" && module.exports) {
-  module.exports = { FILES, rotate, findBoxes, decodeText, turnsToUpright, groupLines }
+  module.exports = { FILES, rotate, findBoxes, decodeText, turnsToUpright, groupLines, beforeRotation }
 } else {
   self.onmessage = async ({ data }) => {
     try {

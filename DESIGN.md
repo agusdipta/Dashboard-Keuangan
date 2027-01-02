@@ -195,7 +195,7 @@ Teal for structure, magenta for committing, green for incoming money, and nothin
 - **Shell Mist** (on-shell-muted): secondary text on the shell.
 
 ### Secondary
-- **Meterai Magenta** (meterai): the Simpan button, the + and Catat buttons, the Tercatat stamp, and the keyboard focus outline (2.5px). Hover darkens to **Deep Meterai**.
+- **Meterai Magenta** (meterai): the Simpan button, the camera and Catat buttons, the Tercatat stamp, and the keyboard focus outline (2.5px). Hover darkens to **Deep Meterai**.
 
 ### Tertiary
 - **Income Green** (income-green): income amounts (signed "+"), the Pemasukan toggle in the transaction form when it is active, and success alerts.
@@ -210,7 +210,7 @@ Teal for structure, magenta for committing, green for incoming money, and nothin
 - **Ink** (ink): body text and every expense figure. **Ink Muted** (ink-muted): secondary text and placeholders, at full strength and never faded.
 
 ### Named Rules
-**The Meterai Rule.** Magenta fills or inks only three things: Simpan, the + (or Catat) button and the Tercatat stamp. Its one other use is the focus outline, which is a state and not a surface. Every other action is teal or neutral.
+**The Meterai Rule.** Magenta fills or inks only three things: Simpan, the camera (or Catat) button and the Tercatat stamp. Its one other use is the focus outline, which is a state and not a surface. Every other action is teal or neutral.
 
 **The Ink Expense Rule.** Expenses are written in ink with a "−" sign. Red is for danger and errors only. A household's spending is not an alarm.
 
@@ -279,13 +279,19 @@ Strokes are rare: 1px hairlines between rows, 1.5px under the table header, and 
 - **Delete:** Danger Wash with red text, filled red on hover. "Hapus transaksi" in the detail panel is text only until hovered.
 
 ### Rp Box (signature)
-A 68px tinted field with a solid "Rp" cell. The figure is set in the Amount style, and the terbilang line appears below as soon as there is a number. At its right end sits one 60px button: **Struk** (camera) while the box is empty, **000** once it has digits. With a mouse, 000 is hidden and Beranda shows a drop zone for receipt photos instead of Struk. The phone's own number keyboard is used; there is no custom keypad.
+A 68px tinted field with a solid "Rp" cell. The figure is set in the Amount style, and the terbilang line appears below as soon as there is a number. At its right end sits one 60px button: **000** once it has digits. In the sheet on other pages it is **Struk** (camera) while the box is empty. With a mouse, 000 is hidden and Beranda shows a drop zone for receipt photos. The phone's own number keyboard is used; there is no custom keypad.
 
 ### Category Picker
 A grid of four 42px medallions per row with the name below (three when names no longer fit). The chosen one gets a ring in its own colour and a bold name. Choosing it again clears it.
 
 ### Tercatat Stamp (signature)
 After a save, Catat cepat opens with "Tercatat" in a 2.5px meterai frame, rotated −4°, landing with a 0.5s press. Beside it, the entry is repeated as "keterangan, Rp X, hari ini." It stays until the next page load, and so do error alerts.
+
+### Receipt Sheet (signature, phone)
+A bottom sheet with the photo laid at −2.5° in a tinted well. The total's line is struck with a Dark Brand highlighter (multiply, so the print stays readable), and the total is repeated in 2rem below it. **Pakai total ini** sends that number to the Rp box; **Ketik manual** leaves the form as it was.
+
+### Motion
+One sequence, and each step explains where a number comes from: the photo lands (0.45s), the highlighter runs over the total (0.36s), the number flies to the Rp box carrying its highlight (0.46s), then after Simpan the stamp presses, the new row glows for 1.6s and the balance runs to its new value (0.7s). Nothing waits for an animation: every button works from the first frame.
 
 ### Undo Bar
 Deleting a transaction or a category happens at once, without a confirm dialog. A teal bar then says what was deleted, with **Urungkan**, which restores the last deletion of the session. It does not fade out on its own. Only rejecting or deactivating a member asks first, because it affects someone else.
@@ -307,7 +313,7 @@ Radios drawn as a 6-column grid of 46px icon tiles and a 5-column grid of 32px c
 
 ### Navigation
 - **Sidebar:** 46px links in shell mist. The active link is white on a 15% white wash. Every page except Beranda also has a magenta Catat button.
-- **Tab bar:** white with a hairline on top. The active icon sits in a Teal Wash pill. The magenta + sits inside the bar and goes straight to the amount: in Catat cepat on Beranda, in a bottom sheet elsewhere.
+- **Tab bar:** white with a hairline on top. The active icon sits in a Teal Wash pill. The magenta camera button sits inside the bar and opens the phone's camera on every page; the Receipt Sheet waits behind it.
 
 ## Do's and Don'ts
 
@@ -320,10 +326,10 @@ Radios drawn as a 6-column grid of 46px icon tiles and a 5-column grid of 32px c
 - **Do** let `prefers-reduced-motion` remove every transition and animation, including the stamp.
 
 ### Don't:
-- **Don't** use meterai magenta for anything except Simpan, the + or Catat button, the Tercatat stamp and the focus outline.
+- **Don't** use meterai magenta for anything except Simpan, the camera or Catat button, the Tercatat stamp and the focus outline.
 - **Don't** colour expenses red. Red is for destructive actions and errors.
 - **Don't** recolour, normalise or tint-shift a user's category colour, or set text in it.
 - **Don't** outline fields, or add shadows to panels, lists or forms.
 - **Don't** stretch the phone layout onto desktop. If a screen has room, use it for comparison or editing in place.
-- **Don't** animate figures (no count-up on the balance or totals).
+- **Don't** animate figures on page load or while browsing. The one exception is the balance right after Simpan, which runs once from the old value to the new one (see Motion).
 - **Don't** auto-dismiss the Tercatat stamp, the undo bar or error alerts.
