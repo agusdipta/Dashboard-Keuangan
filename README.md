@@ -38,13 +38,14 @@ dan saldo sendiri yang terpisah.
 **Tambah / Edit transaksi**
 - Pilihan kategori otomatis tersaring sesuai tipe (pemasukan/pengeluaran).
 - Kolom **Jumlah** otomatis menambah pemisah ribuan saat diketik (`600000` → `600.000`).
-- Tombol **➕** di bilah bawah HP langsung menuju kolom jumlah: di Beranda ke Catat cepat,
-  di halaman lain lewat *bottom sheet*. Tombol **000** mempercepat pengisian ribuan.
+- Di HP, mengetik lewat **Catat cepat** di Beranda. Di halaman lain lewat **Ketik manual** di lembar
+  tombol kamera. Tombol **000** mempercepat pengisian ribuan.
+- Setelah disimpan, baris barunya menyala sebentar dan saldo berjalan ke angka baru.
 
 **Scan struk**
 
-- Tombol **Struk** di kotak Rp membuka **Foto Struk**. Pilih foto baru, gambar dari galeri,
-  atau **Input Manual**. Form menonjolkan jumlah, diikuti keterangan, jenis
+- Tombol **kamera** di tengah bilah bawah HP langsung membuka kamera. Bila dibatalkan, lembarnya menawarkan
+  foto baru, gambar dari galeri, atau **Ketik manual**. Form menonjolkan jumlah, diikuti keterangan, jenis
   transaksi, tanggal, dan kategori opsional. Draf tetap ada saat berganti mode.
 - Foto JPG, PNG, atau WebP hingga 10 MB dibaca **di perangkat** dengan PaddleOCR (PP-OCRv6 tiny).
   Foto tidak dikirim atau disimpan ke server.
@@ -52,8 +53,9 @@ dan saldo sendiri yang terpisah.
   dari jsDelivr. Setelah itu berkasnya diambil dari simpanan peramban. Perlu peramban yang
   mendukung WebAssembly SIMD (iPhone: iOS 16.4 ke atas).
 - Foto yang miring, rebah, atau terbalik diluruskan sendiri.
-- Total langsung mengisi draf pengeluaran. Hasil yang ragu diberi label **Saran total** beserta
-  alasannya, misalnya "CASH Rp 300.000 - Change Rp 51.675 = Rp 248.325", dan nominal lain bisa dipilih di form.
+- Di HP, baris total ditandai pada foto dan baru mengisi draf setelah **Pakai total ini** ditekan.
+  Di layar lebar total langsung mengisi draf pengeluaran. Hasil yang ragu diberi label **Saran total** beserta
+  alasannya, misalnya "CASH Rp 300.000 - Change Rp 51.675 = Rp 248.325", dan nominal lain bisa dipilih.
 - Total yang salah baca satu angka hanya dibetulkan bila struk itu sendiri membuktikannya, misalnya
   lewat tunai dikurangi kembalian atau subtotal ditambah pajak dan biaya.
 - Label seperti GRAND TOTAL, TOTAL BAYAR, dan AMOUNT DUE diatur dalam `LABELS` di `receipt-parser.js`.
@@ -86,7 +88,7 @@ dan saldo sendiri yang terpisah.
 - **Backup data** (khusus admin): unduh file `.sql`.
 
 **Tampilan**
-- Responsif; di ponsel tampil bilah navigasi bawah: **Beranda · Transaksi · ➕ · Laporan · Atur**.
+- Responsif; di ponsel tampil bilah navigasi bawah: **Beranda · Transaksi · Kamera · Laporan · Atur**.
 - Mode gelap menyeluruh, disimpan di perangkat, tanpa kedip saat halaman dimuat.
 
 **Keamanan**

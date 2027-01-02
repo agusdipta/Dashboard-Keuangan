@@ -3,7 +3,7 @@ const assert = require("node:assert/strict")
 const crypto = require("node:crypto")
 const fs = require("node:fs")
 const path = require("node:path")
-const { FILES, rotate, findBoxes, decodeText, turnsToUpright, groupLines } = require("../scan-worker.js")
+const { FILES, rotate, findBoxes, decodeText, turnsToUpright, groupLines, beforeRotation } = require("../scan-worker.js")
 
 const root = path.resolve(__dirname, "..")
 const text = (file) => fs.readFileSync(path.join(root, file), "utf8")
@@ -114,6 +114,9 @@ test("label dan nominal yang sebaris disambung dari atas ke bawah walau foto mir
       placed("75.000", 430, 70, 80, degrees), placed("TOKO CONTOH", 120, 10, 220, degrees), placed("Rp", 380, 70, 30, degrees),
     ])
     assert.deepEqual(lines.map((line) => line.text), ["TOKO CONTOH", "TOTAL  Rp  75.000", "TUNAI  100.000"], `${degrees} derajat`)
+    const [from, to] = [placed("", 20, 80, 0, degrees), placed("", 510, 80, 0, degrees)]
+    close(Math.hypot(lines[1].from[0] - from.x, lines[1].from[1] - from.y), 0, 0.01, "awal baris total")
+    close(Math.hypot(lines[1].to[0] - to.x, lines[1].to[1] - to.y), 0, 0.01, "akhir baris total")
   }
 })
 
@@ -123,4 +126,17 @@ test("keyakinan baris memakai bagian terlemah; tulisan kosong atau sangat ragu d
   assert.equal(lines[0].score, 0.7)
   close(lines[0].height, 20, 0.01, "tinggi huruf")
   assert.deepEqual(groupLines([]), [])
+})
+
+test("letak pada foto yang diputar tegak kembali ke letaknya pada foto asli", () => {
+  const [width, height] = [5, 3]
+  const image = { data: new Uint8ClampedArray(width * height * 4), width, height }
+  image.data[(1 * width + 4) * 4] = 255 // titik di kolom 4, baris 1
+  for (const turns of [1, 2, 3]) {
+    const upright = rotate(image, turns)
+    const at = upright.data.findIndex((value) => value === 255) / 4
+    const center = [at % upright.width + 0.5, Math.floor(at / upright.width) + 0.5]
+    assert.deepEqual(beforeRotation(center, turns, width, height), [4.5, 1.5], `${turns} putaran`)
+  }
+  assert.deepEqual(beforeRotation([4.5, 1.5], 0, width, height), [4.5, 1.5])
 })

@@ -3,7 +3,7 @@
    Setiap catatan adalah kuitansi kecil: nominal ditulis di kotak Rp
    lalu dibaca ulang sebagai terbilang. Cangkang tinta, lembar putih
    bersudut lembut, isian berwarna tipis tanpa garis. Magenta meterai
-   hanya untuk Simpan, tombol + dan cap Tercatat.
+   hanya untuk Simpan, tombol kamera dan cap Tercatat.
    =================================================================== */
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 
@@ -1446,6 +1446,27 @@ a:hover {
   }
 }
 
+/* Baris yang baru disimpan: mendarat, menyala sebentar, lalu menjadi baris biasa */
+.tx-row.baru {
+  border-radius: 15px;
+  animation: mendarat 0.36s cubic-bezier(0.16, 1, 0.3, 1), sorot 1.6s ease-out;
+}
+
+@keyframes mendarat {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes sorot {
+  from,
+  40% {
+    background-color: var(--brand-soft);
+    box-shadow: 0 0 0 6px var(--brand-soft);
+  }
+}
+
 .urung {
   display: flex;
   align-items: center;
@@ -2074,6 +2095,9 @@ a:hover {
 }
 
 .scan-struk-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 4px;
   font-size: 1.05rem;
   font-weight: 600;
@@ -2118,6 +2142,71 @@ a:hover {
   margin: 12px auto;
   border-radius: var(--radius);
   object-fit: contain;
+}
+
+.scan-struk-kertas {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+}
+
+/* Baris TOTAL ditandai seperti dengan stabilo: tulisannya tetap terbaca */
+.scan-struk-stabilo {
+  position: absolute;
+  border-radius: 2px;
+  background: #7cc3cb;
+  mix-blend-mode: multiply;
+  transform-origin: 0 50%;
+}
+
+/* Hanya lembar di HP yang punya tombol tutup sendiri */
+.scan-struk [data-scan-tutup] {
+  display: none;
+}
+
+.scan-struk .scan-struk-total {
+  margin: 0;
+  color: var(--text);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.scan-struk .scan-struk-saran {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.scan-struk .scan-struk-privasi {
+  margin: 2px 0 12px;
+  font-size: 0.85rem;
+}
+
+.scan-struk-putuskan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+}
+
+.scan-struk-putuskan .btn {
+  min-height: 52px;
+  border-radius: 16px;
+}
+
+/* Angka total dalam perjalanan ke kotak Rp (scan-struk.js) */
+.angka-terbang {
+  position: fixed;
+  z-index: 1300;
+  margin: -20px 0 0 -8px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #7cc3cb;
+  color: #0e1a1c;
+  font-weight: 600;
+  line-height: 40px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform-origin: 8px 50%;
 }
 
 .scan-struk .scan-struk-status:not(:empty) {
@@ -3238,9 +3327,17 @@ form:has(input[value="pemasukan"]:checked) .ikon-masuk {
     min-height: 52px;
   }
 
-  .catat-cepat .tambah-nol,
-  .catat-cepat .buka-struk {
+  .catat-cepat .tambah-nol {
     background: var(--surface);
+  }
+
+  /* Foto struk punya tombolnya sendiri di tengah bilah bawah */
+  .catat-cepat .buka-struk {
+    display: none;
+  }
+
+  .catat-cepat [data-kosong="false"] .tambah-nol {
+    display: block;
   }
 
   /* Pilihan jenis sejajar judul "Catat cepat", lalu isian lanjutan menyusul setelah ada angka */
@@ -3260,6 +3357,17 @@ form:has(input[value="pemasukan"]:checked) .ikon-masuk {
   .catat-cepat .is-enhanced[data-kosong="true"] .isian-lanjut,
   .catat-cepat .is-enhanced[data-kosong="false"] .sering {
     display: none;
+  }
+
+  .catat-cepat .is-enhanced[data-kosong="false"] .isian-lanjut {
+    animation: muncul 0.22s ease-out;
+  }
+
+  @keyframes muncul {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
   }
 
   .sering-baris,
@@ -3958,6 +4066,23 @@ form:has(input[value="pemasukan"]:checked) .ikon-masuk {
     color: #fff;
     font-size: 1.3rem;
     cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .mnav-fab:active {
+    transform: scale(0.9);
+  }
+
+  .transaction-save,
+  .transaction-fields button,
+  .scan-struk .btn {
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+  }
+
+  .transaction-save:active,
+  .transaction-fields button:active,
+  .scan-struk .btn:active {
+    transform: scale(0.97);
   }
 
   .mnav-fab:hover {
@@ -3983,12 +4108,16 @@ form:has(input[value="pemasukan"]:checked) .ikon-masuk {
   }
 
   .sheet-tambah {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet-tambah,
+  .catat-cepat .scan-struk {
     --panel-dasar: var(--surface);
     position: fixed;
     inset: auto 0 0 0;
     z-index: 1200;
-    display: flex;
-    flex-direction: column;
     max-height: 92dvh;
     padding: 8px 20px 0;
     border-radius: 28px 28px 0 0;
@@ -4000,10 +4129,130 @@ form:has(input[value="pemasukan"]:checked) .ikon-masuk {
   }
 
   /* Tanpa jeda visibility saat dibuka: kolom jumlah harus bisa langsung difokus */
-  .sheet-tambah.show {
+  .sheet-tambah.show,
+  .catat-cepat .scan-struk.show {
     transform: none;
     visibility: visible;
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* --- Panel foto struk: lembar sendiri di Beranda, isi lembar catat di halaman lain --- */
+  .scan-struk {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .catat-cepat .scan-struk {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .catat-cepat .scan-struk::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 2px auto 10px;
+    border-radius: 2px;
+    background: var(--border);
+  }
+
+  .sheet-tambah:has([data-transaction-mode="photo"]) .sheet-head {
+    display: none;
+  }
+
+  .scan-struk-heading {
+    margin-bottom: 6px;
+    font-size: 1.125rem;
+  }
+
+  .scan-struk-heading i.fa-receipt {
+    display: none;
+  }
+
+  .scan-struk [data-scan-tutup] {
+    display: block;
+    margin-right: -12px;
+  }
+
+  /* Selama dibaca dan setelah ada hasil, hanya foto dan angkanya yang penting */
+  .scan-struk:not([data-tahap="siap"]) :is(.scan-struk-intro, .scan-struk-entry-actions, .scan-struk-help, [data-scan-upload]) {
+    display: none;
+  }
+
+  .scan-struk[data-tahap="baca"] .scan-struk-actions {
+    margin-bottom: 12px;
+  }
+
+  /* Alasannya sudah tertulis di atas angka yang sedang dipilih */
+  .scan-struk[data-tahap="hasil"] .scan-struk-checks {
+    display: none;
+  }
+
+  .scan-struk-foto {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: min(286px, 38dvh);
+    margin: 0 0 12px;
+    border-radius: var(--radius-lg);
+    background: var(--field);
+    overflow: hidden;
+  }
+
+  .scan-struk-foto:has(img[hidden]) {
+    display: none;
+  }
+
+  .scan-struk-kertas {
+    margin: 0;
+    transform: rotate(-2.5deg);
+    animation: taruh 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .scan-struk-preview {
+    max-width: min(290px, 74vw);
+    max-height: min(246px, 33dvh);
+    margin: 0;
+    border-radius: 3px;
+  }
+
+  .scan-struk-stabilo {
+    animation: stabilo 0.36s 0.1s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+  }
+
+  .scan-struk-total {
+    animation: timbul 0.26s 0.3s ease-out backwards;
+  }
+
+  /* Hasilnya sudah tertulis besar; kalimat ini tinggal untuk pembaca layar */
+  .scan-struk[data-tahap="hasil"] .scan-struk-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  @keyframes taruh {
+    from {
+      transform: translateY(36px) rotate(3deg);
+    }
+  }
+
+  @keyframes stabilo {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+
+  @keyframes timbul {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
   }
 
   /* Mengisi manual: pilihan jenis sejajar tombol tutup, judulnya cukup untuk pembaca layar */

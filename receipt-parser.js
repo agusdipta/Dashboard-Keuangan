@@ -337,7 +337,7 @@
       const previous = ranked.get(option.amount)
       if (!previous || previous.score < option.score) ranked.set(option.amount, option)
     }
-    for (const { value, digits, weight, cut, broken, clarity, score } of facts.total) {
+    for (const { value, digits, index, weight, cut, broken, clarity, score } of facts.total) {
       const own = backing(value).weight
       // Total yang meleset satu angka dari hitungan struk ("6.000" padahal tunai 60.000, kembali 0) dibetulkan.
       // Makin jelas angkanya terbaca, makin kuat hitungan yang diperlukan; angka rusak cukup dengan petunjuk.
@@ -350,7 +350,7 @@
       if (value === null) continue
       // "8.00" yang dilengkapi dengan nol hanya tebakan; kalah oleh tunai dikurangi kembalian.
       const guess = cut && !own && [...support.keys()].some((amount) => isPaid(facts, amount))
-      offer({ amount: value, score: guess ? 1 : score + own, derived: false, clarity: similar.length ? 0 : clarity, sure: !cut && weight >= unread })
+      offer({ amount: value, line: index, score: guess ? 1 : score + own, derived: false, clarity: similar.length ? 0 : clarity, sure: !cut && weight >= unread })
     }
     // Total biasanya di bagian bawah, sesudah rincian barang dan subtotal.
     const place = new Map(amounts.map(({ value, index }) => [value, index / lines.length * 0.5]))
@@ -358,6 +358,8 @@
       if (!ranked.has(amount)) offer({ amount, score: weight + 1 + (place.get(amount) || 0), derived: true })
     })
 
+    // Baris tempat nominal itu tercetak, untuk ditandai pada foto; hasil hitungan bisa tidak tercetak di mana pun.
+    const printedAt = new Map(amounts.map(({ value, index }) => [value, index]))
     const order = [...ranked.values()].sort((a, b) => b.score - a.score).slice(0, 4)
     if (!order.length) return { amount: null, certain: false, candidates: [] }
     const [first, second] = order
@@ -370,7 +372,7 @@
     return {
       amount: first.amount,
       certain: lead >= 0.8 && !mismatch && (first.derived ? proof >= 3 : first.sure && (weight >= 1 || (first.clarity >= 0.93 && lead > 1.5))),
-      candidates: order.map(({ amount, derived }) => ({ amount, derived, evidence: backing(amount).evidence })),
+      candidates: order.map(({ amount, derived, line }) => ({ amount, derived, evidence: backing(amount).evidence, line: line ?? printedAt.get(amount) ?? null })),
     }
   }
 

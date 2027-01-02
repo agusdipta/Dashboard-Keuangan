@@ -1,7 +1,7 @@
 <?php
 /**
- * Navigasi bawah untuk layar HP (<= 768px): tab bar Beranda / Transaksi / + / Laporan / Atur
- * plus lembar "Catat transaksi". Di Beranda tombol + memakai form Catat cepat yang sudah ada.
+ * Navigasi bawah untuk layar HP (<= 768px): tab bar Beranda / Transaksi / Foto struk / Laporan / Atur
+ * plus lembar "Catat transaksi". Di Beranda tombol kamera memakai form Catat cepat yang sudah ada.
  *
  * Sertakan tepat sebelum </body> pada halaman terkunci, setelah script.js.
  * Butuh   : $koneksi, $UID (dari auth.php)
@@ -11,14 +11,14 @@ $AKTIF = $AKTIF ?? '';
 $menu_bawah = [
     'dashboard'  => ['index.php', 'fa-house', 'Beranda'],
     'transaksi'  => ['transaksi.php', 'fa-receipt', 'Transaksi'],
-    'tambah'     => null,
+    'foto'       => null,
     'laporan'    => ['laporan.php', 'fa-chart-line', 'Laporan'],
     'pengaturan' => ['pengaturan.php', 'fa-gear', 'Atur'],
 ];
 ?>
-<?php if ($AKTIF !== 'dashboard'): ?>
 <div class="mnav-scrim" id="mnavScrim"></div>
 
+<?php if ($AKTIF !== 'dashboard'): ?>
 <div class="sheet-tambah" id="sheetTambah" role="dialog" aria-modal="true" aria-label="Catat transaksi">
     <div class="sheet-grip"></div>
     <div class="sheet-head">
@@ -36,7 +36,7 @@ $menu_bawah = [
 <nav class="mnav" aria-label="Navigasi utama">
     <?php foreach ($menu_bawah as $kunci => $menu): ?>
         <?php if (!$menu): ?>
-            <button type="button" class="mnav-fab" id="mnavFab" aria-label="Catat transaksi"><i class="fas fa-plus" aria-hidden="true"></i></button>
+            <button type="button" class="mnav-fab" id="mnavFab" aria-label="Foto struk"><i class="fas fa-camera" aria-hidden="true"></i></button>
         <?php else: [$tujuan, $ikon, $nama] = $menu; ?>
             <a href="<?= $tujuan ?>" class="mnav-item"<?= $AKTIF === $kunci ? ' aria-current="page"' : '' ?>><i class="fas <?= $ikon ?>" aria-hidden="true"></i><span><?= $nama ?></span></a>
         <?php endif; ?>
@@ -49,43 +49,49 @@ $menu_bawah = [
 <script>
     (function () {
         var fab = document.getElementById('mnavFab');
+        var scrim = document.getElementById('mnavScrim');
         var sheet = document.getElementById('sheetTambah');
         var form = sheet ? sheet.querySelector('form') : document.querySelector('.catat-cepat form');
         if (!fab || !form) return;
+        var tombol = function (nama) { return form.querySelector('[data-' + nama + ']'); };
+        // Di Beranda yang naik hanya panel fotonya; isiannya tetap di Catat cepat
+        var lembar = sheet || tombol('scan-struk');
 
-        // fokus() harus langsung di dalam ketukan: iPhone hanya memunculkan keyboard bila begitu
-        function mulaiCatat() {
-            form.dispatchEvent(new Event('transaction:open'));
-            var jumlah = form.elements.namedItem('jumlah');
-            if (!jumlah.matches(':disabled')) jumlah.focus({ preventScroll: true });
-        }
-
-        if (!sheet) {
-            fab.addEventListener('click', function () {
-                window.scrollTo(0, 0);
-                mulaiCatat();
-            });
-            return;
-        }
-
-        var scrim = document.getElementById('mnavScrim');
-        function bukaSheet() {
+        function buka() {
             kunciLatar(true);
-            sheet.classList.add('show');
+            lembar.classList.add('show');
             scrim.classList.add('show');
-            mulaiCatat();
         }
-        function tutupSheet() {
-            sheet.classList.remove('show');
+        function tutup() {
+            if (!lembar.classList.contains('show')) return;
+            lembar.classList.remove('show');
             scrim.classList.remove('show');
             kunciLatar(false);
             fab.focus({ preventScroll: true });
         }
-        fab.addEventListener('click', bukaSheet);
-        scrim.addEventListener('click', tutupSheet);
-        document.getElementById('sheetClose').addEventListener('click', tutupSheet);
+        var batal = sheet ? tutup : function () { tombol('scan-tutup').click(); };
+
+        if (sheet) {
+            document.getElementById('sheetClose').addEventListener('click', tutup);
+            tombol('scan-tutup').addEventListener('click', tutup);
+        } else {
+            form.addEventListener('transaction:mode', function (e) {
+                if (e.detail === 'photo' && window.matchMedia('(max-width: 768px)').matches) return buka();
+                var terbuka = lembar.classList.contains('show');
+                tutup();
+                if (terbuka && e.detail === 'review') window.scrollTo(0, 0); // totalnya masuk ke kotak Rp di atas
+            });
+        }
+        // Kamera harus dibuka langsung di dalam ketukan; bila dibatalkan, lembarnya sudah menunggu
+        fab.addEventListener('click', function () {
+            if (sheet) buka();
+            tombol('transaction-photo').click();
+            tombol('scan-camera').click();
+            tombol('scan-camera').focus({ preventScroll: true });
+        });
+        scrim.addEventListener('click', batal);
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && sheet.classList.contains('show')) tutupSheet();
+            if (e.key === 'Escape' && lembar.classList.contains('show')) batal();
         });
     })();
 </script>

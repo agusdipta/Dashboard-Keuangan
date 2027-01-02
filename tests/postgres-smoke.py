@@ -69,6 +69,8 @@ try:
     assert 'sudah ada' in request('pengaturan.php', cat)
     today = datetime.date.today().isoformat()
     page = request('tambah.php', dict(csrf=token, tanggal=today, keterangan="Smoke O'Reilly", jumlah='75000', tipe='pengeluaran', kategori_id=''))
+    assert page.count('class="tx-row baru"') == 1 and '})(12500.5, -62499.5)' in page, 'Saved row or running balance missing'
+    assert 'tx-row baru' not in request('index.php')
     page = request('transaksi.php')
     assert 'Smoke O&#039;Reilly' in page
     txid = re.search(r'edit.php\?id=(\d+)', page)[1]

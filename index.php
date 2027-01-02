@@ -147,6 +147,15 @@ $riwayat_hari = kelompok_per_hari(array_slice($tx_ini, 0, RIWAYAT_SARING_MAKS));
 
 $nama_depan = strtok(trim($USER['nama_lengkap']), ' ') ?: 'kamu';
 $flash = get_flash();
+
+// Catatan yang baru disimpan: barisnya menyala dan saldo berjalan dari angka sebelumnya
+$id_baru    = (int) ($flash['id'] ?? 0);
+$saldo_dari = null;
+foreach ([...$tx_ini, ...$tx_lalu] as $r) {
+    if ($id_baru && (int) $r['id'] === $id_baru && date('Y-m-d', strtotime($r['tanggal'])) <= date('Y-m-d')) {
+        $saldo_dari = $saldo - ($r['tipe'] === 'pemasukan' ? 1 : -1) * (float) $r['jumlah'];
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -189,6 +198,22 @@ $flash = get_flash();
                             <button type="button" class="tombol-ikon" id="saldoMata" aria-label="Sembunyikan saldo" hidden><i class="fas fa-eye" aria-hidden="true"></i></button>
                         </div>
                         <p class="saldo-amount"><?= rahasia(rupiah($saldo)) ?></p>
+                        <?php if ($saldo_dari !== null): ?>
+                            <?php /* Di sini, bukan di beranda.js: angka lama harus terpasang sebelum halaman digambar. */ ?>
+                            <script>
+                                (function (dari, ke) {
+                                    var el = document.querySelector(".saldo-amount .rahasia"), akhir = el.textContent, mulai
+                                    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+                                    function maju(t) {
+                                        mulai = mulai || t
+                                        var x = Math.min(1, (t - mulai) / 700)
+                                        el.textContent = x < 1 ? "Rp\u00a0" + Math.round(ke - (ke - dari) * Math.pow(1 - x, 4)).toLocaleString("id-ID") : akhir
+                                        if (x < 1) requestAnimationFrame(maju)
+                                    }
+                                    requestAnimationFrame(maju)
+                                })(<?= json_encode($saldo_dari) ?>, <?= json_encode($saldo) ?>)
+                            </script>
+                        <?php endif; ?>
                     </div>
                     <div class="saldo-bulan">
                         <?php if ($persen !== null): ?>
@@ -271,7 +296,7 @@ $flash = get_flash();
                                 <div class="tx-hari"<?= $n >= RIWAYAT_MAKS ? ' hidden' : '' ?>>
                                     <?= judul_hari($tgl, $hari['total'], count($hari['rows'])) ?>
                                     <?php foreach ($hari['rows'] as $r): ?>
-                                        <div class="tx-row"<?= $n++ >= RIWAYAT_MAKS ? ' hidden data-lebih' : '' ?>><?= tx_item($r, 'index.php') ?></div>
+                                        <div class="tx-row<?= (int) $r['id'] === $id_baru ? ' baru' : '' ?>"<?= $n++ >= RIWAYAT_MAKS ? ' hidden data-lebih' : '' ?>><?= tx_item($r, 'index.php') ?></div>
                                     <?php endforeach; ?>
                                 </div>
                             <?php endforeach; ?>
